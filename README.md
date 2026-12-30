@@ -1,65 +1,214 @@
-# AssetFactory для Unreal Engine 5
+# AssetFactory for Unreal Engine 5
 
-AssetFactory собирает статические предметы для UE5 на Windows. Можно начать с фотографии, сгенерировать референс локально или построить процедурный контейнер. На выходе — FBX с простой коллизией, три карты PBR, экземпляр материала, проверочный уровень UE и отчёт. Для сравнения материалов есть отдельный блок с тремя сканами Fab.
+**English** · [Русский](README.ru.md)
 
-[Установка](docs/INSTALL.md) · [Справочник команд](docs/CLI.md) · [Памятка художнику](docs/HANDOFF.md) · [Изменения](CHANGELOG.md) · [Агенты](AGENTS.md)
+Build photorealistic static props for UE5 from a photograph or a text prompt. Choose a [prop profile](#prop-library) and work with a Codex agent or run the commands yourself. Each build produces a mesh at real-world scale, simple collision, a PBR material and a level for inspecting the result in Unreal Editor.
 
-## Первый запуск на новой машине
+**Photo or SDXL image → Hunyuan3D 2.0 → GLB → Blender and PBR baking → FBX + 3 PNGs → UE5**
 
-Установите [Git для Windows](https://git-scm.com/download/win) и [uv](https://docs.astral.sh/uv/getting-started/installation/). Откройте PowerShell в каталоге для проектов. Если репозиторий уже клонирован через GitHub Desktop, откройте его корень и начните с `setup_workspace.py`.
+SDXL generates a reference image from text. Hunyuan3D reconstructs the shape from that image or your photo. Both models run locally in ComfyUI. The agent can run the build, check the reports and help tune the material. The artist picks the shape and reviews the result in game. Once you have the dependencies, weights and source files, you can run the entire build offline from the command line.
+
+[Quick start](#quick-start) · [Text to 3D](#from-a-text-prompt-to-a-tire) · [Materials](#photorealistic-materials) · [Fab layers](#layered-concrete-from-fab) · [Troubleshooting](#logs-and-recovery)
+
+**Detailed guides in Russian** · [Installation](docs/INSTALL.md) · [Agent instructions](AGENTS.md) · [CLI reference](docs/CLI.md) · [Asset handoff](docs/HANDOFF.md)
+
+## Quick start
+
+Turn a photo into a **180 × 45 × 65 cm concrete road barrier** with surface pores, rust streaks below the lifting loops and a weathered `Б-17` stencil. Inspect it at eye level in UE5. Import `concrete_block_01` first in a fresh project. The other four props use its textures as defaults when creating their shared master material.
+
+[1. Set up](#first-time-setup) → [2. Prepare the inputs](#prepare-the-concrete-block) → [3. Generate the shape](#generate-and-review-the-shape) → [4–5. Bake PBR maps](#photorealistic-materials) → [6. Import into UE5](#export-to-unreal-engine-5)
+
+**Working with Codex?** Open the repository root and give the agent this prompt. The sections below cover the same steps in PowerShell.
+
+> Read AGENTS.md and docs/AGENTS.md. Check the environment and inputs for concrete_block_01. Run Hunyuan3D locally on the photo specified in reference.json. Show me the mask and two views of the GLB. Once I pick the shape, bake rough_concrete at 2K with the wear and markings from the manifest. Show close-ups lit from the left and right. Import the block into AssetValidation, run validate and report the dimensions, collision checks and paths to the images and log.
+
+### First-time setup
+
+**1. Install the tools.** On Windows x64, install [Git](https://git-scm.com/download/win), [uv](https://docs.astral.sh/uv/getting-started/installation/), an NVIDIA driver, [Blender with Cycles](https://www.blender.org/download/) and Unreal Engine 5. Extract [ComfyUI Portable for NVIDIA x64](https://github.com/Comfy-Org/ComfyUI/releases).
+
+The tested workstation used an RTX 3060 with 12 GB of VRAM, 32 GB of RAM, Blender 5.3.1 and UE 5.8.4. With 12 GB of VRAM, run one GPU job at a time.
+
+Run these commands in order in PowerShell. If you already cloned the repository, open its root directory and start at the third line.
 
 ```powershell
 git clone --config core.autocrlf=false --config core.excludesFile=git-excludes.txt https://github.com/mote4ka/UE5-AssetFactory.git
 Set-Location UE5-AssetFactory
 uv run --no-project --python 3.11 setup_workspace.py
-uv run --offline --frozen python -m pytest -q
-uv run --offline --frozen asset --help
+git check-ignore config.local.toml
+nvidia-smi
 ```
 
-[Помощник](setup_workspace.py) подключает правила исключений Git, создаёт недостающие локальные настройки и синхронизирует окружение по `uv.lock`. Перед добавлением своих файлов проверьте `git check-ignore config.local.toml`. Для передачи ранее выбранного GLB сохраните окончания строк LF у графов. [Пошаговая установка](docs/INSTALL.md) объясняет эти настройки и ручной вариант установки.
+The [setup script](setup_workspace.py) installs dependencies from `uv.lock`, configures Git exclusions and creates any missing local settings files. Check that `git check-ignore` prints `config.local.toml`. Compare that file with the [example](config.example.toml).
 
-**Первый экспорт без весов и UE.** Установите Blender и укажите путь к `blender.exe` в `config.local.toml`. Выполните из корня проекта следующую команду.
+| Field in `[local]` | Value |
+|---|---|
+| `portable` | Directory containing `run_nvidia_gpu.bat`, `python_embeded/python.exe` and `ComfyUI/main.py` |
+| `comfy_url` | `http://127.0.0.1:8188` or the port used by your installation. The CLI starts Portable if the server is offline |
+| `blender` and `unreal` | Full paths to `blender.exe` and `UnrealEditor-Cmd.exe` |
+| `project` | Keep `validation/AssetValidation.uproject`. It enables the Python Editor Script Plugin and Editor Scripting Utilities |
+
+### Prepare the concrete block
+
+**2. Download the model, scan and photo.** Review the [asset and model licenses](docs/KNOWLEDGE.md#происхождение-ресурсов) and [ComfyUI setup](docs/INSTALL.md#локальная-генерация) first. This example uses Hunyuan3D 2.0 (4.93 GB) and concrete maps from Poly Haven. You only need SDXL to [start from text](#from-a-text-prompt-to-a-tire).
+
+**Already have an approved GLB?** Restore the [PNG, GLB and selection record](docs/HANDOFF.md#передача-выбранной-формы), download the maps with `uv run --frozen python -m pipeline.resources` and skip to [materials](#photorealistic-materials).
+
+**Using the example photo?** Run all three commands below. Back up any manual edits first. `pipeline.reference` regenerates the mask and `isolated.png` using the [outline for this photo](assets/concrete_block_01/reference.json).
+
+**Using your own photo of the same type of barrier?** Skip `pipeline.reference`. Before running `doctor`, save a 1024 × 1024 RGBA image with the background and cast shadow removed as `assets/concrete_block_01/references/isolated.png`.
 
 ```powershell
-uv run --offline --frozen asset build metal_container_01 --until export --resume
+uv run --frozen python -m pipeline.resources --with-hunyuan
+uv run --frozen python -m pipeline.reference
+uv run --offline --frozen asset doctor concrete_block_01
 ```
 
-Проверьте FBX и три PNG в `assets/metal_container_01/export/`. При неизменных входах повтор должен показать `0 changed files`. Для первого импорта в UE начните с [основного блока](#подготовка-основного-блока). Его текстуры используются при создании общего мастер-материала.
+- After `pipeline.reference`, open `check_white.png` and `check_black.png` in `assets/concrete_block_01/references/`. The lifting loops and the bottom cutout should be visible against both backgrounds.
+- Check `gpu`, `weights`, `comfy_api` (CUDA), `blender` and `maps` in the `doctor` output. Expect `selection FAIL` and a nonzero exit code until you select a shape. Investigate any other failures separately. You can build through `--until export` without UE installed.
 
-В Git входят сценарии, графы, манифесты, сведения об источниках и шаблон пустого проекта проверки. Фото, готовые GLB, архивы Fab, веса, уровни, рендеры и журналы остаются локальными. Для восстановления готовых входов или подготовки новых прочтите [памятку по передаче](docs/HANDOFF.md). Условия использования сторонних ресурсов собраны в [базе знаний](docs/KNOWLEDGE.md#происхождение-ресурсов). Отдельная открытая лицензия на код пока не указана.
+### Generate and review the shape
 
-## С чего начать
+**3. Generate a mesh from the image.** The [block manifest](assets/concrete_block_01/manifest.json) already specifies `source.file` and `shape.seed = 42891`.
 
-| Задача | Порядок действий |
+```powershell
+uv run --offline --frozen asset build concrete_block_01 --until mesh
+```
+
+The first generation stops at `Review GLB` with exit code 1. Running it again with the same inputs returns the saved candidate. At the `Read-Host` prompt, enter the exact filename including the extension, without the directory. An agent can assign the filename directly to `$candidate`. The commands below render two views next to the candidate in `assets/concrete_block_01/generated/`.
+
+```powershell
+$candidate = Read-Host "Filename from Review GLB, including .glb"
+$Blender = uv run --offline --frozen python -c "from pipeline.contract import settings; print(settings()['blender'])"
+& $Blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python blender/review_glb.py -- "assets/concrete_block_01/generated/$candidate"
+```
+
+Compare `*_front.png` and `*_underside.png` with the photo. Check the slope of the sides, the feet, the bottom opening and both lifting loops. If the background has fused with the mesh or an extra base appears, fix the mask or change `shape.seed` and repeat step 3. Once the candidate looks right, record your selection and the reason.
+
+```powershell
+uv run --offline --frozen asset select concrete_block_01 $candidate --reason "The opening, lifting loops and sloped sides match the reference"
+```
+
+### Photorealistic materials
+
+**4. Set up the surface in the [block manifest](assets/concrete_block_01/manifest.json).** Keep the defaults for your first pass. Blender measures the shape from Hunyuan and builds a detailed HIGH mesh and a UV-mapped LOW mesh for the game. Cycles bakes normals and ambient occlusion (AO) onto LOW. The material scripts use `BaseColor.png` and `Roughness.png` from `materials/rough_concrete/maps/` and add fine surface detail, wear and decals.
+
+| Field under `surface` | What to adjust |
 |---|---|
-| Открыть готовую сцену | В [AssetValidation](validation/AssetValidation.uproject) открыть `/Game/Maps/L_AssetShowcase`. После сборки общий кадр доступен в `assets/concrete_block_01/previews/ue_group.png`. |
-| Сравнить один и три скана на блоке | [Кадры UE и меш Concrete Rubble](docs/FAB.html) · [Инструкция](docs/FAB.md#три-скана-на-одном-блоке). Вариант `concrete_block_fab` открывается на карте `/Game/Maps/L_AssetValidation_ConcreteBlock_Fab` отдельно от основной пятёрки. |
-| Найти и скачать ассеты Fab или Quixel Megascans | [Поиск, загрузка, импорт карт и вход через браузер](docs/FAB.md). Попробуйте `uv run --offline --frozen asset fab search concrete --quixel --free --format texture-set`. Вход по желанию. |
-| Поменять блеск или наклейку | Выбрать [манифест предмета](#библиотека), изменить параметр по [руководству](docs/MATERIALS.md) и [пересобрать предмет](#один-предмет). |
-| Собрать и проверить библиотеку | В [готовой копии](#готовая-копия) проверить сборку, обновить сцену, затем запустить тесты готовых файлов. |
-| Развернуть чистый клон | Начать с [настройки](#первый-запуск-на-новой-машине). В Git входят код, манифесты, графы и сведения об источниках. Для старых кадров и журналов нужна локальная копия с архивами. |
+| `material` and `tile_size_m` | For [Rough Concrete](materials/rough_concrete/source.json), keep `"rough_concrete"` and `1.23`. The color and roughness maps cover 1.23 × 1.23 m, about 1.46 repeats along the block |
+| `detail.relief` | If the pores look too deep under side lighting, reduce `1` to `0.7`. At `0`, only the normals baked from HIGH remain |
+| `detail.weathering` and `detail.seed` | Reduce `detail.weathering` from `0.9` to `0.45` for a drier, cleaner block. Change `detail.seed` to vary the grain while keeping the same shape |
+| `metallic` | Keep `"mask"`. Worn spots on the lifting loops expose bare steel. The concrete, paint and rust stay nonmetallic |
+| `detail.decals` | To fade the lettering, find the `stencil` on the `+y` side and lower `opacity` from `0.89` to `0.6`. Position and size are in centimeters. Decals bake into the material |
 
-Страницы [материалов](docs/MATERIALS.html) и [Fab](docs/FAB.html) открывайте в браузере из каталога `docs` локальной копии после сборки. На GitHub отображается исходный HTML. Для просмотра старых серий нужны сохранённые снимки.
+**5. Bake the maps and check the surface detail.** This command finishes mesh preparation, baking and export. To compare results, change one setting from the table and rebuild.
 
-Команды выполняются в PowerShell из каталога с `pyproject.toml`. После установки используйте `uv run --offline --frozen` для работы в закреплённом окружении. Для справки выполните `uv run --offline --frozen asset --help`.
+```powershell
+uv run --offline --frozen asset build concrete_block_01 --until export --resume
+```
 
-## Библиотека
+Look in `assets/concrete_block_01/export/` for `SM_ConcreteBlock_01.fbx` with convex UCX collision and three 2048 × 2048 textures.
 
-| Манифест | Как строится форма | Декали |
+| Texture | UE5 material inputs | UE settings |
 |---|---|---|
-| [concrete_block_01](assets/concrete_block_01/manifest.json) | Фотография → Hunyuan → профиль блока, HIGH и LOW | Полосы и трафареты с двух сторон |
-| [trash_bag_01](assets/trash_bag_01/manifest.json) | SDXL → Hunyuan → радиусы сечений и складки | Смятая лента |
-| [tire_01](assets/tire_01/manifest.json) | SDXL → Hunyuan → просвет, боковины и протектор | Маркировка и мел |
-| [old_sofa_01](assets/old_sofa_01/manifest.json) | SDXL → Hunyuan → обмер высот, мягкие секции и кант | Заплата и след чашки |
-| [metal_container_01](assets/metal_container_01/manifest.json) | Процедурный корпус в Blender, без генерации изображения и GLB | Обрывки бумаги, номер и полоса |
+| `T_ConcreteBlock_01_BC.png` | Base Color with paint and wear | Default, sRGB on |
+| `T_ConcreteBlock_01_N.png` | DirectX normal map with chips and pores | Normalmap, sRGB off, Flip Green Channel off |
+| `T_ConcreteBlock_01_ORM.png` | R → Ambient Occlusion, G → Roughness, B → Metallic | Masks, sRGB off |
 
-Отдельный [вариант блока Fab](assets/concrete_block_fab/manifest.json) использует ту же форму и три скана. На общей карте остаются пять предметов. Пример [Concrete Rubble](docs/FAB.md#проверить-fbx) проверяет импорт внешнего FBX в Blender.
+Inspect the block before launching the editor. The [Blender preview script](blender/preview.py) targets `ConcreteBlock_01` and updates the images in `assets/concrete_block_01/previews/`.
 
-[Первый блок P0](docs/P0.md) · [Сценарии восстановления P1](docs/P1.md) · [Исходная сцена P2](docs/P2.md) · [Замеры после доработки материалов](docs/MATERIALS.md)
+```powershell
+$Blender = uv run --offline --frozen python -c "from pipeline.contract import settings; print(settings()['blender'])"
+& $Blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python blender/preview.py -- --out assets/concrete_block_01
+```
 
-## Готовая копия
+Open `three_quarter.png` to judge the scale of the texture. Compare `grazing.png` and `grazing_reverse.png`. When the light switches sides, the highlight should move to the opposite edge of each chip. If dents look like bumps, check the normal map's green channel. The packer already flips it once.
 
-Понадобятся локальная конфигурация и подготовленные входы. Перед обновлением пакетов сохраните свою работу и закройте проверочный проект UE. Выполняйте команды по очереди, каждую после успеха предыдущей.
+### Export to Unreal Engine 5
+
+**6. Import and validate the prop.** Save your work and close the UE validation project. On the first run, `build` imports the FBX and textures, creates and assigns the material and captures screenshots. `validate` checks the saved packages in a fresh UE process.
+
+```powershell
+uv run --offline --frozen asset build concrete_block_01 --all --resume
+uv run --offline --frozen asset validate concrete_block_01
+```
+
+1. Open [AssetValidation](validation/AssetValidation.uproject) and load `/Game/Maps/L_AssetValidation`. Look for `SM_ConcreteBlock_01`, `MI_ConcreteBlock_01` and three textures in `/Game/Environment/Props/ConcreteBlock_01`.
+2. Check the dimensions (180 × 45 × 65 cm, ±1% per axis), actor scale (1) and pivot (bottom center). Enable **Simple Collision** in the Static Mesh Editor. Compare it with `previews/ue_collision.png`. Get the run ID from the `Log` line in the `validate` output and confirm `"ok": true` in `assets/concrete_block_01/reports/p1/<run>/ue_verify.json`.
+3. Inspect `previews/ue_close.png` and `previews/ue_eye.png`. Dry concrete should have a broad, faint highlight. Exposed steel should have a narrow one. Save a copy of the close-up, change `surface.roughness_multiplier` from `1` to `0.8` and repeat step 6. The material instance and UE screenshots will update. The mesh and all files in `export/` stay unchanged.
+4. To move the prop into your game, select `SM_ConcreteBlock_01` in the Content Browser and choose **Asset Actions → Migrate**. Include the material instance, master material and all three textures. Select the destination project's `Content` directory. Test collision with the player character.
+
+## Other prop inputs
+
+### From a text prompt to a tire
+
+The `tire_01`, `trash_bag_01` and `old_sofa_01` profiles support SDXL. If you already have a 1024 × 1024 RGBA PNG of a tire, put it in `assets/tire_01/references/`, set `source.file` to a relative path such as `references/tire.png` and skip to step 3 with [Hunyuan installed](#prepare-the-concrete-block). You can export the tire to FBX independently. Before your first UE import, [build the concrete block](#quick-start).
+
+**1. Generate a reference image.** Open `source.sdxl` in the [tire manifest](assets/tire_01/manifest.json). The `prompt` describes a whole tire without a rim, seen in three-quarter view against a white background. The `negative` field lists unwanted features. Change `source.sdxl.seed` to get a new image or `shape.seed` to get a different shape from the same image.
+
+In a fresh clone, [set up the tools](#first-time-setup), review the [model licenses](docs/KNOWLEDGE.md#происхождение-ресурсов) and download both models. If Hunyuan is already installed, you can download just SDXL (6.94 GB) with `uv run --frozen python -m pipeline.resources --sdxl`.
+
+```powershell
+uv run --frozen python -m pipeline.resources --with-hunyuan --sdxl
+uv run --offline --frozen asset reference tire_01
+```
+
+**2. Prepare the mask.** Open the PNG in `assets/tire_01/references/`. Check the center opening and tread edges. The supplied `source.outline` and `source.hole` coordinates match the original image. For a different image, adjust both shapes or remove both fields to isolate dark rubber using a brightness threshold. An explicit `outline` overrides the threshold. If you previously selected a PNG, set `source.file` to a new filename before running `--use`.
+
+```powershell
+$png = Read-Host "Selected SDXL filename, including .png"
+uv run --offline --frozen asset reference tire_01 --use $png --threshold 215
+```
+
+**3. Generate the shape.** Make sure the center of the tire is transparent in the prepared PNG. Generate a GLB and [review it in Blender](#generate-and-review-the-shape), replacing `concrete_block_01` with `tire_01` in the path.
+
+```powershell
+uv run --offline --frozen asset build tire_01 --until mesh
+```
+
+**4. Select the mesh and tune the rubber.** Keep `surface.metallic = 0`. Use `surface.detail.weathering` for dirt in the tread grooves, `surface.wear.dust` for dust on top and `surface.detail.decals` for sidewall markings.
+
+```powershell
+$tire = Read-Host "Reviewed tire filename, including .glb"
+uv run --offline --frozen asset select tire_01 $tire --reason "The opening and sidewall profile are intact"
+```
+
+For FBX and textures without UE, run `uv run --offline --frozen asset build tire_01 --until export --resume`. To import the tire into a prepared AssetValidation project, run the full build and validation.
+
+```powershell
+uv run --offline --frozen asset build tire_01 --all --resume
+uv run --offline --frozen asset validate tire_01
+```
+
+### Layered concrete from Fab
+
+For the [Fab block variant](assets/concrete_block_fab/manifest.json), follow the [setup guide](docs/FAB.md#повторить-сборку) to restore the approved shape and three Quixel texture sets. The `surface.fab_layers` settings blend Mossy Cracked Concrete into a Concrete Damaged base and add Moss Patch near the ground. Displacement controls the crack mask. Opacity defines the edges of the moss.
+
+```powershell
+uv run --offline --frozen asset build concrete_block_fab --all --resume
+uv run --offline --frozen asset validate concrete_block_fab
+```
+
+In `assets/concrete_block_fab/textures/baked/FabWeights.png`, red shows the base, green the cracks and blue the moss. Compare it with `/Game/Maps/L_AssetValidation_ConcreteBlock_Fab`. The result still uses just three textures in UE. [Find and download Fab assets](docs/FAB.md) · [Try an external FBX](docs/FAB.md#проверить-fbx)
+
+## Prop library
+
+| Manifest | How the shape is built | Decals |
+|---|---|---|
+| [concrete_block_01](assets/concrete_block_01/manifest.json) | Photo → Hunyuan → measured block profile, HIGH and LOW meshes | Stripes and stencils on both sides |
+| [trash_bag_01](assets/trash_bag_01/manifest.json) | SDXL → Hunyuan → cross-section radii and folds | Crumpled tape |
+| [tire_01](assets/tire_01/manifest.json) | SDXL → Hunyuan → opening, sidewalls and tread | Sidewall lettering and chalk |
+| [old_sofa_01](assets/old_sofa_01/manifest.json) | SDXL → Hunyuan → height measurements, cushions and piping | A patch and a cup ring |
+| [metal_container_01](assets/metal_container_01/manifest.json) | Procedural Blender mesh, no image or GLB generation required | Torn paper, a number and a stripe |
+
+Each new category needs its own Blender profile, UV layout, collision and checks. The showcase level contains the five props above. The `concrete_block_fab` variant reuses the block profile and has its own level.
+
+Git tracks scripts, workflows, manifests, source metadata and the validation project template. Weights, photos, scans, Fab archives, generated GLBs, levels, renders and logs stay local. When sharing an asset, follow the [source license terms](docs/KNOWLEDGE.md#происхождение-ресурсов) and the [handoff guide](docs/HANDOFF.md). The repository does not currently specify an open-source license for the code.
+
+[P0 block](docs/P0.md) · [P1 recovery](docs/P1.md) · [P2 showcase](docs/P2.md) · [Changelog](CHANGELOG.md)
+
+## Build the complete library
+
+Start with local settings and prepared inputs for all five props. Save your work and close the UE validation project before updating packages. Wait for each command to succeed before running the next one.
 
 ```powershell
 uv run --offline --frozen asset batch --all --resume
@@ -67,126 +216,57 @@ uv run --offline --frozen asset scene
 uv run --offline --frozen python -m pytest -q tests/p2_scenarios.py
 ```
 
-1. `batch` без списка использует [пять штатных ID](pipeline/batch.py) в указанном выше порядке. Первый блок даёт текстуры по умолчанию для создания общего мастер-материала профилей P2. Журнал находится в `runtime/batches/<run>.json`. Если сборка завершилась с ошибкой, сначала разберите запись нужного предмета.
-2. `scene` требует пять актуальных импортов. Она проверяет пакеты, при необходимости пересоздаёт карту `/Game/Maps/L_AssetShowcase` и материал пола, открывает сцену в отдельном процессе UE и снимает кадр. Команда запускает UE и при неизменных пакетах. Новые каталоги в `assets/` автоматически в сцену не попадают.
-3. [Тесты готовых файлов](tests/p2_scenarios.py) читают 15 экспортированных PNG, маски, хеши пакетов, отчёты последнего импорта и состав сцены. Для свежего чтения предмета в редакторе служит `asset validate <id>`. Основные тесты кода запускаются отдельно через `uv run --offline --frozen python -m pytest -q`.
+1. `batch` builds the [five default props](pipeline/batch.py) in the order shown above. The log is in `runtime/batches/<run>.json`.
+2. `scene` requires five up-to-date imports. It checks the packages, rebuilds the level and floor material if needed, then opens UE and captures a screenshot.
+3. The [output tests](tests/p2_scenarios.py) check 15 PNGs, masks, package hashes, import reports and the contents of the level. Run the code tests separately with `uv run --offline --frozen python -m pytest -q`.
 
-### Один предмет
+Open `/Game/Maps/L_AssetShowcase` or view `assets/concrete_block_01/previews/ue_group.png`. After the build, open the [materials](docs/MATERIALS.html) and [Fab](docs/FAB.html) pages in a browser from your local `docs` directory. Comparisons with earlier versions require archived screenshots.
 
-Для обычной пересборки блока достаточно первой команды. Вторая повторно открывает сохранённый результат в UE. Для обновления общей сцены после изменений выполните `uv run --offline --frozen asset scene`, когда готовы все пять предметов.
+### Rebuild one prop
 
-```powershell
-uv run --offline --frozen asset build concrete_block_01 --all --resume
-uv run --offline --frozen asset validate concrete_block_01
-```
+Follow [step 6](#export-to-unreal-engine-5) to rebuild and validate the block. For another prop, replace `concrete_block_01` with its ID. After changing materials, refresh the group shot with `uv run --offline --frozen asset scene` once all five props are ready.
 
-У блока своя карта `/Game/Maps/L_AssetValidation`. В `/Game/Environment/Props/ConcreteBlock_01` хранятся один Static Mesh, один Material Instance и три текстуры. Внешние FBX и PNG лежат в `assets/concrete_block_01/export/`.
-
-| Аргументы после `uv run --offline --frozen asset` | Результат |
+| Arguments after `uv run --offline --frozen asset` | Result |
 |---|---|
-| `doctor concrete_block_01` | Диагностика входов, оборудования, весов и инструментов в `assets/concrete_block_01/reports/doctor.json`. Для входа по картинке может запустить ComfyUI. |
-| `build concrete_block_01 --until mesh` | После выбора GLB проверяет RAW, HIGH, LOW и UV. Профили P2 на этой границе уже имеют FBX, LOW и поля поверхности. |
-| `build concrete_block_01 --until export` | FBX и три PNG без запуска UE. Чтобы применить изменения, затем выполнить полную сборку с `--all`. |
-| `batch tire_01 old_sofa_01 --until export` | До экспорта только для перечисленных ID. |
-| `build concrete_block_01 --all` | Проверяет хеши, пересчитывает нужные стадии, при изменениях выполняет импорт, проверку и съёмку. |
-| `build concrete_block_01 --all --resume` | Дополнительно восстанавливает прерванную запись и проверяет пригодность черновых файлов. |
-| `validate concrete_block_01` | При устаревших входах или выходах сообщает ошибку. Для актуального результата выполняет проверку в новом процессе UE. |
+| `doctor concrete_block_01` | Checks inputs, hardware, weights and tools. Writes `assets/concrete_block_01/reports/doctor.json`. May start ComfyUI for image-based builds |
+| `build concrete_block_01 --until mesh` | Checks RAW, HIGH, LOW and UVs after GLB selection. The four P2 profiles already produce an FBX, LOW mesh and surface data at this stage |
+| `build concrete_block_01 --until export` | Exports an FBX and three PNGs without starting UE. Follow with `--all` to apply the changes in UE |
+| `batch tire_01 old_sofa_01 --until export` | Builds only the listed IDs through export |
+| `build concrete_block_01 --all` | Checks hashes, reruns affected stages and handles import, verification and screenshots when needed |
+| `build concrete_block_01 --all --resume` | Also recovers interrupted writes and checks whether draft files can be reused |
+| `validate concrete_block_01` | Reports stale inputs or outputs. Checks up-to-date packages in a fresh UE process |
 
-`surface.roughness_multiplier` доступен всем пяти предметам. Для проверки значения 0,8 в отдельной копии штатного блока с множителем 1 используйте `uv run --offline --frozen python -m tests.p1_scenarios multiplier`. Четыре профиля P2 также поддерживают `surface.tint` и `surface.wetness` в MI. Запеканием управляет `surface.detail`, у профилей P2 есть также `surface.wear`. [Справочник параметров](docs/MATERIALS.md) объясняет, когда меняются карты.
+All five props support `surface.roughness_multiplier`. To test a multiplier of 0.8 on an isolated copy of the default block, start with the multiplier at 1 and run `uv run --offline --frozen python -m tests.p1_scenarios multiplier`. The four P2 profiles also support `surface.tint` and `surface.wetness` on the material instance. Baking uses `surface.detail` and, for P2, `surface.wear`. The [material reference](docs/MATERIALS.md) explains which changes regenerate textures.
 
-## Подготовка основного блока
+## Add a second block
 
-Сначала [настройте Blender и UE](docs/INSTALL.md#2-настройте-blender-и-соберите-первый-предмет). Затем восстановите карты бетона Poly Haven. Загрузчик сверяет SHA-256 с метаданными.
+1. Copy the [block manifest](assets/concrete_block_01/manifest.json) to `assets/concrete_block_02/manifest.json`. Set `id = concrete_block_02`, `stem = ConcreteBlock_02` and `ue.destination = /Game/Environment/Props/ConcreteBlock_02`. Keep the shared master material, 180 × 45 × 65 cm dimensions and either `convex` or `box` collision.
+2. Prepare your own 1024 × 1024 RGBA image at `references/isolated.png` and record its source and license. Use the same type of barrier with lifting loops and a bottom cutout.
+3. For a different scan, place `BaseColor.png` and `Roughness.png` in `materials/<name>/maps/`. Record the source in `source.json` and set `surface.material` and the physical tile size `surface.tile_size_m` in the manifest. Edit the lettering in `surface.detail.decals` or set it to `[]` to disable decals.
+4. Repeat steps 3–6 with the new ID. The `blender/preview.py` script targets the first block. For the second, inspect the UE screenshots and `/Game/Maps/L_AssetValidation_ConcreteBlock_02`. Including a sixth prop in the group shot also requires updating the library list, layout and scene checks.
 
-```powershell
-uv run --frozen python -m pipeline.resources
-```
+## Logs and recovery
 
-**Если есть утверждённые PNG и GLB**, перенесите их вместе с выбором по [инструкции](docs/HANDOFF.md#передача-выбранной-формы). Проверьте соответствие графа и входов. Пропустите `pipeline.reference` и генерацию новой формы. Для повторной обработки утверждённого GLB веса не требуются.
+For `build` and `validate`, find the `Log` line pointing to `assets/<id>/reports/p1/<run>.json`. Logs for `scene` and `benchmark` are stored under the main block. Build state, drafts and backups live in `runtime/p1/<id>/`. If a manifest or input fails validation before a job starts, check the CLI message first.
 
-**Если начинаете с фотографии**, выполните следующую команду. Она заново записывает `isolated.png` и маску, поэтому сохраните ручные правки заранее.
+After resolving a failure, rerun the build with `--resume`. For a conflict, compare the affected path with the copy in `backups/<run>/`. Identify the source of the changes before replacing a package. The [recovery guide](docs/KNOWLEDGE.md) covers published outputs, drafts and interrupted writes.
 
-```powershell
-uv run --frozen python -m pipeline.reference
-```
+To replace an approved shape, add `--replace` to `asset select`. The previous selection is saved in `generated/history/`. If ComfyUI stops responding, check its queue and history using the job ID in `generated/*.json`. Resubmission stays blocked until the status is known.
 
-Если нужна новая форма, настройте [Portable и Hunyuan3D 2.0](docs/INSTALL.md#локальная-генерация) с учётом условий весов. Для работы по фотографии достаточно Hunyuan. SDXL нужен только для генерации изображений по тексту.
+The `--offline` flag applies to uv dependency resolution. Asset downloaders and the Fab catalog use the network. Keep LF line endings in workflow files when transferring an approved GLB to preserve workflow hashes.
 
-### Первый выбор формы
+## Calibration and tests without model weights
 
-Диагностика возвращает ненулевой код при любой неуспешной проверке, включая отсутствие выбранной формы, модели или редактора. Изучите результаты по отдельности. Например, без UE можно собирать до `export`, а утверждённый GLB повторно используется без запуска модели.
-
-```powershell
-uv run --offline --frozen asset doctor concrete_block_01
-```
-
-Для создания или проверки меша выполните отдельно следующую команду.
+To check Blender without running a neural model or UE, build the procedural container. Expect an FBX and three PNGs in `assets/metal_container_01/export/`.
 
 ```powershell
-uv run --offline --frozen asset build concrete_block_01 --until mesh
+uv run --offline --frozen asset build metal_container_01 --until export --resume
 ```
 
-До первого выбора GLB в результате `doctor` ожидайте `selection FAIL`. Сборка по новому фото или seed получает один GLB и останавливается с сообщением `Review GLB` и точным именем. При уже закреплённом подходящем GLB переходите к `build ... --all`. Подставить выведенное имя GLB без пути в `$candidate`. Сценарий Blender создаёт два PNG рядом с моделью. Осмотреть силуэт, дно, заднюю сторону и петли. После осмотра отдельно подтвердить выбор и указать причину.
+<details>
+<summary>Scale calibration, test block and Nanite comparison</summary>
 
-```powershell
-$candidate = 'ИМЯ_ФАЙЛА.glb'
-$Blender = uv run --offline --frozen python -c "from pipeline.contract import settings; print(settings()['blender'])"
-& $Blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python blender/review_glb.py -- "assets/concrete_block_01/generated/$candidate"
-```
-
-После осмотра выполнить следующие команды.
-
-```powershell
-uv run --offline --frozen asset select concrete_block_01 $candidate --reason "Сохранены проём, петли и наклон боковых граней"
-uv run --offline --frozen asset build concrete_block_01 --all
-uv run --offline --frozen asset validate concrete_block_01
-```
-
-При осознанной смене варианта добавить к `select` флаг `--replace`. Прежний выбор сохранится в `generated/history/`. При потере ответа ComfyUI сверить локальные очередь и историю по ID задания из `generated/*.json`. До выяснения статуса повторная отправка блокируется.
-
-## Входы остальных предметов
-
-Сначала соберите исходный блок до UE. Для мешка, шины и дивана можно задать свой локальный RGBA PNG 1024 × 1024 через `source.file` и перейти сразу к созданию формы. Команда `reference` работает с настройками `source.sdxl` и кандидатами соответствующего задания. Для генерации из текста изучить [условия SDXL](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/462165984030d82259a11f4367a4eed129e94a7b/LICENSE.md). При допустимом использовании установить веса один раз. Подготовленные входы не требуют повторной загрузки.
-
-```powershell
-uv run --frozen python -m pipeline.resources --sdxl
-uv run --offline --frozen asset reference trash_bag_01 tire_01 old_sofa_01
-```
-
-В каталоге `references/` каждого предмета выбрать PNG, на котором предмет показан целиком. В примере ниже заменить имена на фактические имена без каталогов. В манифестах примеров записаны контуры `source.outline` и вырез `source.hole` для конкретных кадров. При замене кадра изменить контур или убрать эти поля, чтобы использовать порог. Подбор порога рассчитан на тёмный предмет со светлым фоном. При других условиях вручную подготовить маску. Проверить, что отверстие покрышки осталось прозрачным.
-
-```powershell
-uv run --offline --frozen asset reference tire_01 --use "ИМЯ_КАНДИДАТА.png" --threshold 215
-uv run --offline --frozen asset build tire_01 --until mesh
-```
-
-При первом создании GLB сборка останавливается для проверки формы. Осмотреть его через `blender/review_glb.py` по примеру блока. Подтвердить только подходящий результат. Ранее выбранный GLB сохраняется. При смене промпта сначала выполнить `asset reference <id>`, осмотреть кадр, поменять `source.file` на новое имя в `references/` и закрепить PNG через `--use`. При заданном `source.outline` порог `--threshold` на пиксели маски не влияет. Команда `build` читает готовый `source.file`. После осмотра нового GLB для замены предыдущего выбора добавить `--replace` к `asset select`.
-
-```powershell
-uv run --offline --frozen asset select tire_01 "ИМЯ_ФАЙЛА.glb" --reason "Сохранено отверстие и форма боковин"
-uv run --offline --frozen asset build tire_01 --all --resume
-```
-
-Повторить выбор для мешка и дивана. Контейнер обходится без фотографий и нейросетей. После подготовки входов вернуться к [полной сборке](#готовая-копия). Результат с другим seed требует повторной визуальной проверки.
-
-Для отдельного сравнения LOW и плотного блока с Nanite выполните `uv run --offline --frozen asset benchmark`. Нужны проверенный HIGH, импортированный блок и поддержка DX12/SM6. Копия проекта UE создаётся в `runtime/p1/concrete_block_01/sandbox/<run>/validation/`. Кадры и `metrics.json` находятся в `assets/concrete_block_01/reports/p1/<run>/`. [Отчёт P2](docs/P2.md) поясняет ограничения замеров.
-
-## Добавить второй блок
-
-1. Создать `assets/concrete_block_02/`, скопировать только [манифест блока](assets/concrete_block_01/manifest.json). Задать уникальные `id = concrete_block_02`, `stem = ConcreteBlock_02`, `ue.destination = /Game/Environment/Props/ConcreteBlock_02`. Оставить общий мастер. Каждый предмет получает отдельную проверочную карту. Настроить номера и отметки в `surface.detail.decals`, чтобы не дублировать маркировку. Для отключения всех декалей задать `[]`.
-2. Указать источник и права, подготовить собственный `references/isolated.png` в RGBA 1024 × 1024 с проверенной маской. Для другого материала положить `BaseColor.png` и `Roughness.png` в `materials/<имя>/maps/`, записать происхождение, имя материала и реальный размер скана `tile_size_m`.
-3. Для этого профиля оставить размеры 180 × 45 × 65 см, выбрать `convex` или `box`. P1 восстанавливает форму конкретного типа ограждения. Другие размеры, отверстия, мягкие предметы и форма без петель требуют отдельного профиля Blender, разметки UV и адаптации проверок. В P2 добавлены четыре профиля из таблицы выше.
-4. Повторить `build --until mesh`, выбор, `build --all` и `validate` с новым ID. Проверить кадры и одну копию меша на `/Game/Maps/L_AssetValidation_ConcreteBlock_02`. Для включения шестого предмета в общий кадр потребуется отдельно изменить состав библиотеки, раскладку и проверки сцены.
-
-## Журнал и восстановление
-
-Для `build` и `validate` найдите по строке `Log` журнал `assets/<id>/reports/p1/<run>.json`. Для `scene` и `benchmark` он находится у блока. Состояние, черновики и резервные копии хранятся в `runtime/p1/<id>/`. Если входы или манифест отклонены до начала задания, сначала проверьте сообщение CLI.
-
-После устранения сбоя повторите нужную сборку с `--resume`. При конфликте сверяйте точный путь и копию в `backups/<run>/`. Не заменяйте пакет, пока не выясните происхождение правок. [Восстановление и диагностика](docs/KNOWLEDGE.md) объясняют разницу между готовым результатом, черновиком и журналом прерванной записи.
-
-## Калибровка и тестовый блок без весов
-
-Для рабочей библиотеки используйте `asset build`. Ниже приведены отдельные сценарии P0 для проверки установки. Калибровка экспортирует метровый куб и асимметричный меш с UCX. Тестовая модель создаётся процедурно. Для неё требуется локальный скан бетона. Результаты находятся в `runtime/calibration/`, `runtime/test_block/` и `/Game/AssetFactoryTests/`. Импорт в новый каталог выполнять один раз. Для повторной проверки сохранённых пакетов использовать `--verify`.
+Use `asset build` for the main library. The separate P0 commands below test the installation. Calibration exports a one-meter cube and an asymmetric mesh with UCX collision. The procedural test block requires a local concrete scan. Outputs go to `runtime/calibration/`, `runtime/test_block/` and `/Game/AssetFactoryTests/`. Import into a new directory once. Use `--verify` for subsequent checks of the saved packages.
 
 ```powershell
 uv run --offline --frozen python -m pipeline.editor blender calibrate
@@ -199,13 +279,8 @@ uv run --offline --frozen python -m pipeline.editor unreal test
 uv run --offline --frozen python -m pipeline.editor unreal test --verify
 ```
 
-## Просмотр
+To render the test block, change the path after `--out` in the [preview command](#photorealistic-materials) to `runtime/test_block`.
 
-В [скрипте Blender](blender/preview.py) задано имя `ConcreteBlock_01`. Для тестовой формы замените путь после `--out` на `runtime/test_block`. Скрипт обновляет файлы Blender в `previews/`. Для остальных предметов используйте [кадры UE5](docs/MATERIALS.html).
+To compare LOW with a dense Nanite version, run `uv run --offline --frozen asset benchmark`. This requires a verified HIGH mesh, the imported block and DX12/SM6 support. The benchmark creates a UE project copy in `runtime/p1/concrete_block_01/sandbox/<run>/validation/`. Screenshots and `metrics.json` go to `assets/concrete_block_01/reports/p1/<run>/`. The [P2 report](docs/P2.md) describes the limits of these measurements.
 
-```powershell
-$Blender = uv run --offline --frozen python -c "from pipeline.contract import settings; print(settings()['blender'])"
-& $Blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python blender/preview.py -- --out assets/concrete_block_01
-```
-
-В Unreal Editor открыть проект `validation/AssetValidation.uproject` и карту `/Game/Maps/L_AssetValidation` или `/Game/Maps/L_AssetShowcase`. Убедиться, что объект имеет масштаб 1. В редакторе статического меша включить Simple Collision. Для ручной игровой проверки использовать управляемого персонажа своей игры. Кадры Blender воспроизводят экспортированные карты и форму UCX. Финальную художественную оценку выполнять по игровой камере в UE.
+</details>
