@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "concrete_block_01",
+  "stem": "ConcreteBlock_01",
+  "description": "Старый бетонный дорожный блок со сколотыми углами",
+  "source": {
+    "mode": "image",
+    "file": "references/isolated.png"
+  },
+  "shape": {
+    "workflow": "hy3d_20.api.json",
+    "seed": 42891,
+    "variants": 1
+  },
+  "mesh": {
+    "dimensions_cm": [
+      180,
+      45,
+      65
+    ],
+    "pivot": "bottom_center",
+    "target_triangles": 15000,
+    "collision": "convex",
+    "nanite": false
+  },
+  "surface": {
+    "material": "rough_concrete",
+    "resolution": 2048,
+    "tile_size_m": 1.23,
+    "bake_margin_px": 16,
+    "roughness_multiplier": 1,
+    "metallic": "mask",
+    "normal_export": "DirectX",
+    "packing": "ORM",
+    "detail": {
+      "seed": 42980,
+      "relief": 1,
+      "weathering": 0.9,
+      "decals": [
+        {
+          "kind": "hazard",
+          "plane": "+y",
+          "center_cm": [-55, 36],
+          "size_cm": [44, 16],
+          "angle_deg": -2,
+          "opacity": 0.94
+        },
+        {
+          "kind": "stencil",
+          "plane": "+y",
+          "center_cm": [50, 34],
+          "size_cm": [37, 15],
+          "angle_deg": 2,
+          "opacity": 0.89,
+          "text": "Б-17"
+        },
+        {
+          "kind": "hazard",
+          "plane": "-y",
+          "center_cm": [54, 35],
+          "size_cm": [42, 17],
+          "angle_deg": -3,
+          "opacity": 0.9
+        },
+        {
+          "kind": "stencil",
+          "plane": "-y",
+          "center_cm": [-44, 33],
+          "size_cm": [36, 15],
+          "angle_deg": -1,
+          "opacity": 0.8,
+          "text": "Б-17"
+        }
+      ]
+    }
+  },
+  "ue": {
+    "destination": "/Game/Environment/Props/ConcreteBlock_01",
+    "master": "/Game/Materials/M_Master_StaticProp"
+  }
+}

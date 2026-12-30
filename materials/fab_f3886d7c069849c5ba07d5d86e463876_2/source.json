@@ -1,0 +1,35 @@
+{
+  "id": "fab_f3886d7c069849c5ba07d5d86e463876_2",
+  "title": "Concrete Damaged",
+  "source": "https://www.fab.com/listings/f3886d7c-0698-49c5-ba07-d5d86e463876",
+  "creator": "Quixel Megascans",
+  "license_options": [
+    {
+      "name": "Personal",
+      "slug": "personal",
+      "isFree": true
+    },
+    {
+      "name": "Professional",
+      "slug": "professional",
+      "isFree": true
+    }
+  ],
+  "isAiForbidden": false,
+  "format": "texture-set",
+  "listing": "f3886d7c-0698-49c5-ba07-d5d86e463876",
+  "variant": 2,
+  "archive_sha256": "d04610f438d13d26ca67a91195ce4da59cb1e7e3939494853d89ff0d52fea570",
+  "tile_size_m": 2.0,
+  "resolution": 2048,
+  "maps": {
+    "BaseColor": {
+      "encoding": "sRGB",
+      "sha256": "21e33d307f470023bbb1964be0d1b7bedc3e38b8e5dd6e07f18fda65d42655df"
+    },
+    "Roughness": {
+      "encoding": "linear",
+      "sha256": "520a4aea6186b2e638cde0d7ce5cca9f5536ce2d6b6442a0966613fc1cfde901"
+    }
+  }
+}

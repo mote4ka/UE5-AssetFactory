@@ -1,0 +1,281 @@
+{
+  "schema_version": 1,
+  "id": "old_sofa_01",
+  "stem": "OldSofa_01",
+  "description": "Потёртый двухместный диван из оливковой ткани",
+  "source": {
+    "mode": "image",
+    "file": "references/isolated.png",
+    "sdxl": {
+      "seed": 67731,
+      "prompt": "one vintage worn olive green fabric two seat couch, soft square padded armrests, two worn seat cushions, two tufted back cushions, short wooden feet, empty sofa, three quarter front view, entire sofa visible, centered studio product photograph, isolated on pure white seamless background, entire object in frame with ample surrounding white space, diffuse daylight, no cast shadow, realistic detail"
+    },
+    "outline": [
+      [
+        79,
+        562
+      ],
+      [
+        84,
+        546
+      ],
+      [
+        104,
+        534
+      ],
+      [
+        124,
+        531
+      ],
+      [
+        121,
+        518
+      ],
+      [
+        126,
+        467
+      ],
+      [
+        132,
+        451
+      ],
+      [
+        200,
+        453
+      ],
+      [
+        469,
+        449
+      ],
+      [
+        484,
+        451
+      ],
+      [
+        493,
+        471
+      ],
+      [
+        499,
+        458
+      ],
+      [
+        520,
+        455
+      ],
+      [
+        592,
+        449
+      ],
+      [
+        731,
+        451
+      ],
+      [
+        877,
+        454
+      ],
+      [
+        891,
+        459
+      ],
+      [
+        893,
+        515
+      ],
+      [
+        886,
+        531
+      ],
+      [
+        910,
+        531
+      ],
+      [
+        930,
+        542
+      ],
+      [
+        936,
+        566
+      ],
+      [
+        935,
+        632
+      ],
+      [
+        930,
+        685
+      ],
+      [
+        929,
+        753
+      ],
+      [
+        922,
+        770
+      ],
+      [
+        916,
+        773
+      ],
+      [
+        911,
+        828
+      ],
+      [
+        905,
+        847
+      ],
+      [
+        903,
+        875
+      ],
+      [
+        883,
+        879
+      ],
+      [
+        877,
+        845
+      ],
+      [
+        855,
+        843
+      ],
+      [
+        844,
+        823
+      ],
+      [
+        840,
+        775
+      ],
+      [
+        193,
+        775
+      ],
+      [
+        184,
+        831
+      ],
+      [
+        176,
+        840
+      ],
+      [
+        158,
+        843
+      ],
+      [
+        148,
+        880
+      ],
+      [
+        127,
+        880
+      ],
+      [
+        120,
+        862
+      ],
+      [
+        122,
+        813
+      ],
+      [
+        115,
+        796
+      ],
+      [
+        119,
+        774
+      ],
+      [
+        106,
+        772
+      ],
+      [
+        98,
+        764
+      ],
+      [
+        91,
+        712
+      ],
+      [
+        87,
+        638
+      ]
+    ]
+  },
+  "shape": {
+    "workflow": "hy3d_20.api.json",
+    "seed": 67731,
+    "variants": 1
+  },
+  "mesh": {
+    "dimensions_cm": [
+      185,
+      86,
+      87
+    ],
+    "pivot": "bottom_center",
+    "target_triangles": 29000,
+    "collision": "compound",
+    "nanite": false,
+    "profile": "sofa"
+  },
+  "surface": {
+    "material": "upholstery",
+    "resolution": 2048,
+    "tile_size_m": 1,
+    "bake_margin_px": 16,
+    "roughness_multiplier": 1,
+    "metallic": 0,
+    "normal_export": "DirectX",
+    "packing": "ORM",
+    "wetness": 0,
+    "tint": [
+      0.64,
+      0.86,
+      0.82
+    ],
+    "wear": {
+      "seed": 68431,
+      "bottom": 0.68,
+      "dust": 0.48,
+      "crevices": 0.58,
+      "chips": 0
+    },
+    "detail": {
+      "seed": 68451,
+      "relief": 1,
+      "weathering": 0.84,
+      "decals": [
+        {
+          "kind": "patch",
+          "plane": "-y",
+          "depth_cm": [4, 17],
+          "center_cm": [36, 71],
+          "size_cm": [17, 12],
+          "angle_deg": -12,
+          "opacity": 0.97
+        },
+        {
+          "kind": "ring",
+          "plane": "+z",
+          "depth_cm": [40, 53],
+          "center_cm": [-44, -23],
+          "size_cm": [13, 13],
+          "angle_deg": 0,
+          "opacity": 0.91
+        }
+      ]
+    }
+  },
+  "ue": {
+    "destination": "/Game/Environment/Props/OldSofa_01",
+    "master": "/Game/Materials/M_Master_StaticProp_P2"
+  }
+}

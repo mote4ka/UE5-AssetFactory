@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "metal_container_01",
+  "stem": "MetalContainer_01",
+  "description": "Зелёный стальной мусорный контейнер со сколами краски",
+  "source": {
+    "mode": "procedural"
+  },
+  "mesh": {
+    "dimensions_cm": [
+      128,
+      88,
+      122
+    ],
+    "pivot": "bottom_center",
+    "target_triangles": 20000,
+    "collision": "compound",
+    "nanite": false,
+    "profile": "container"
+  },
+  "surface": {
+    "material": "painted_steel",
+    "resolution": 2048,
+    "tile_size_m": 1,
+    "bake_margin_px": 16,
+    "roughness_multiplier": 1,
+    "metallic": "mask",
+    "normal_export": "DirectX",
+    "packing": "ORM",
+    "wetness": 0,
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "wear": {
+      "seed": 4455,
+      "bottom": 0.68,
+      "dust": 0.48,
+      "crevices": 0.58,
+      "chips": 0.91
+    },
+    "detail": {
+      "seed": 4484,
+      "relief": 1,
+      "weathering": 1,
+      "decals": [
+        {
+          "kind": "paper",
+          "plane": "+y",
+          "center_cm": [-17, 86],
+          "size_cm": [23, 31],
+          "angle_deg": -7,
+          "opacity": 0.96
+        },
+        {
+          "kind": "stencil",
+          "plane": "+y",
+          "center_cm": [16, 89],
+          "size_cm": [24, 18],
+          "angle_deg": 1,
+          "opacity": 0.86,
+          "text": "04"
+        },
+        {
+          "kind": "paper",
+          "plane": "-y",
+          "center_cm": [17, 82],
+          "size_cm": [21, 26],
+          "angle_deg": 5,
+          "opacity": 0.88
+        },
+        {
+          "kind": "hazard",
+          "plane": "+x",
+          "center_cm": [-18, 52],
+          "size_cm": [23, 10],
+          "angle_deg": -4,
+          "opacity": 0.74
+        }
+      ]
+    }
+  },
+  "ue": {
+    "destination": "/Game/Environment/Props/MetalContainer_01",
+    "master": "/Game/Materials/M_Master_StaticProp_P2"
+  }
+}

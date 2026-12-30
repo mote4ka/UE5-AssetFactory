@@ -1,0 +1,148 @@
+# Установка AssetFactory на Windows
+
+[Начало](../README.md) · [Что передать коллеге](HANDOFF.md) · [Все команды](CLI.md) · [Проверки агента](AGENTS.md)
+
+AssetFactory работает из корня клона. Консольная команда `asset` читает соседние папки `assets`, `workflows`, `blender`, `unreal` и `validation`. Копируйте репозиторий целиком. Команды ниже предназначены для PowerShell. Если какой-либо шаг завершился с ошибкой, сначала разберите её вывод.
+
+## Выберите первый результат
+
+| Хочу получить | Что установить или подготовить |
+|---|---|
+| Справка CLI, тесты, поиск Fab | Git, uv, Python 3.11 и зависимости из `uv.lock`. Для сети Fab нужны доступ к интернету и условия конкретной карточки |
+| Первый FBX с тремя картами 2K | То же и Blender. Начните с процедурного контейнера |
+| Посмотреть скачанный FBX в Blender | То же и файл из `asset fab download` или `import`. Для `fab mesh` нужен Blender |
+| Блок с уже выбранным GLB | Blender, два канала бетона, подготовленный PNG, запись выбора и файл меша |
+| Новая форма по фотографии | Дополнительно NVIDIA с драйвером, ComfyUI Portable и Hunyuan3D 2.0 |
+| Референс по тексту | ComfyUI и SDXL Base 1.0. Для последующей генерации формы отдельно нужен Hunyuan |
+| Проверка в редакторе и общая сцена | UE 5.8 с Python и Editor Scripting Utilities. Сначала импортируйте основной блок |
+| Три слоя Fab | Подготовленный блок, три набора Quixel и отдельный манифест. См. [Fab](FAB.md#повторить-сборку) |
+
+На контрольной станции использовались Windows x64, RTX 3060 12 ГБ, 32 ГБ ОЗУ, Git 2.49, uv 0.12.5, Python 3.11.9, Blender 5.3.1, Unreal Engine 5.8.4 и ComfyUI 0.50.0. Это проверенная конфигурация. Проект Python допускает версии от 3.11 до 3.13 включительно. Для нескольких моделей, черновиков и резервных копий удобно иметь 100–150 ГБ на SSD сверх места под редакторы. Контейнер и тесты требуют значительно меньше.
+
+## 1. Установите Git и uv
+
+Скачайте [Git for Windows](https://git-scm.com/download/win) и [uv](https://docs.astral.sh/uv/getting-started/installation/). Если доступен WinGet, можно поставить оба инструмента через него.
+
+```powershell
+winget install --id Git.Git --exact
+winget install --id astral-sh.uv --exact
+```
+
+Откройте новое окно PowerShell и проверьте версии. Установку Python можно пропустить при наличии Python 3.11 x64.
+
+```powershell
+git --version
+uv --version
+uv python install 3.11
+```
+
+Выберите короткий путь без синхронизации с облаком. Запуск из архива ZIP на сайте GitHub не даёт рабочей копии Git, которую ожидает помощник установки. В каталоге для проектов выполните команды ниже.
+
+```powershell
+git clone --config core.autocrlf=false --config core.excludesFile=git-excludes.txt https://github.com/mote4ka/UE5-AssetFactory.git
+Set-Location UE5-AssetFactory
+uv run --no-project --python 3.11 setup_workspace.py
+uv run --offline --frozen asset --help
+uv run --offline --frozen python -m pytest -q
+```
+
+[Помощник установки](../setup_workspace.py) проверяет корень Git и исключения, создаёт `config.local.toml` и `validation/Config/DefaultEngine.ini` из шаблонов и выполняет `uv sync --frozen --python 3.11`. Существующие файлы сохраняются. Окружение `.venv` обслуживает только CLI. Пакеты Pillow, NumPy и pytest включены в синхронизацию. Глобальный pytest устанавливать не требуется.
+
+На первом запуске можно сразу передать реальные пути. Следующая строка заменяет вызов помощника выше. Исправьте пути перед запуском. Если конфигурация уже создана, редактируйте её вручную.
+
+```powershell
+uv run --no-project --python 3.11 setup_workspace.py --blender "D:/Tools/Blender/blender.exe" --unreal "D:/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" --portable "D:/AI/ComfyUI_windows_portable"
+```
+
+### Защита рабочей копии
+
+Исключения проекта заданы в [git-excludes.txt](../git-excludes.txt). Их подключает локальная настройка Git каждой копии. При клонировании через GitHub Desktop запустите помощник до загрузки ресурсов. Если у клона уже есть свой `core.excludesFile`, помощник сохранит его. При конфликте объедините правила своего файла с правилами проекта. Проверяйте список до добавления файлов в Git.
+
+```powershell
+git check-ignore config.local.toml validation/Config/DefaultEngine.ini runtime/fab/sample.zip assets/demo/generated/selected.json
+git status --short
+```
+
+Первая команда должна показать все четыре пути. Не добавляйте приватные файлы принудительно. При пропуске помощника настройте Git и скопируйте шаблоны один раз.
+
+```powershell
+git config --local core.excludesFile git-excludes.txt
+if (-not (Test-Path config.local.toml)) { Copy-Item config.example.toml config.local.toml }
+if (-not (Test-Path validation/Config/DefaultEngine.ini)) { Copy-Item validation/Config/DefaultEngine.example.ini validation/Config/DefaultEngine.ini }
+uv sync --frozen --python 3.11
+```
+
+Хеш графа считается по байтам JSON. Автозамена LF на CRLF при извлечении файлов в Windows может сделать прежний выбор GLB недействительным. Проверьте `git ls-files --eol -- workflows`. Для графов ожидается `i/lf w/lf`. При расхождении удобнее создать рядом новый клон с указанным выше `--config core.autocrlf=false` и перенести проверенные входы. Изменение настройки после выдачи файлов само по себе их не преобразует. Сохраните локальные изменения и не редактируйте хеши вручную.
+
+## 2. Настройте Blender и соберите первый предмет
+
+1. Установите [Blender](https://www.blender.org/download/) для Windows x64 с Cycles и импортом FBX/glTF. Можно распаковать официальную portable-версию.
+2. Откройте `config.local.toml` и замените `blender` на путь к `blender.exe`. В TOML для Windows удобны прямые слеши или одинарные кавычки. Относительные пути считаются от корня репозитория. Сверьте остальные поля с [шаблоном](../config.example.toml).
+3. Из корня запустите дважды один и тот же экспорт.
+
+```powershell
+uv run --offline --frozen asset build metal_container_01 --until export --resume
+uv run --offline --frozen asset build metal_container_01 --until export --resume
+Get-ChildItem assets/metal_container_01/export
+```
+
+Должны появиться `SM_MetalContainer_01.fbx` и `T_MetalContainer_01_BC.png`, `_N.png`, `_ORM.png`. При следующем запуске без правок ожидается `0 changed files`. Эта проверка доступна до установки UE и генеративных моделей. Если она падает, проверьте `assets/metal_container_01/reports/p1`, путь к Blender и его версию. Внешний Python не должен импортировать `bpy`.
+
+## 3. Настройте Unreal Editor
+
+1. Установите [Epic Games Launcher и UE](https://www.unrealengine.com/download). В разделе Unreal Engine → Library выберите ветку 5.8 и редактор для Windows. После установки один раз запустите редактор, дождитесь установки компонентов и компиляции шейдеров.
+2. Задайте в `unreal` путь к `Engine/Binaries/Win64/UnrealEditor-Cmd.exe`. Оставьте `project = "validation/AssetValidation.uproject"`. В [проекте](../validation/AssetValidation.uproject) включены Python Editor Script Plugin и Editor Scripting Utilities. В редакторе это можно проверить через Edit → Plugins. Python там встроенный.
+3. Открытие пустого уровня Entry до импорта ожидаемо. Перед автоматизацией сохраните изменения и закройте только проверочный проект. Код работает с выделенным проектом и временными копиями. Задавать путь к рабочей игре в `project` нельзя.
+4. После подготовки входов соберите `concrete_block_01 --all` по [инструкции выбора формы](../README.md#первый-выбор-формы). Текстуры блока нужны при создании общего материала профилей P2. Выполните `asset validate` с ID предмета. В редакторе откройте нужную карту в Content Browser.
+
+Для сравнения Nanite необходимы DX12 и SM6. Для фоновых захватов кадров нужен работающий графический драйвер. Если движок не установлен, завершайте сборку на `--until export` и указывайте статус проверки UE отдельно.
+
+## 4. Подготовьте данные по выбранному маршруту
+
+Сначала восстановите карты бетона Poly Haven. Загрузчик сверяет SHA-256 с метаданными.
+
+```powershell
+uv run --frozen python -m pipeline.resources
+```
+
+**Если есть утверждённые PNG и GLB**, перенесите их вместе с выбором по [инструкции](HANDOFF.md#передача-выбранной-формы). Проверьте соответствие графа и входов. Пропустите `pipeline.reference` и генерацию новой формы. Для повторной обработки утверждённого GLB веса не требуются.
+
+**Если начинаете с фотографии**, выполните следующую команду. Она заново записывает `isolated.png` и маску, поэтому сохраните ручные правки заранее.
+
+```powershell
+uv run --frozen python -m pipeline.reference
+```
+
+Сценарий скачивает фотографию Wikimedia Commons и создаёт `mask.png`, `isolated.png`, `check_black.png` и `check_white.png` по [контуру](../assets/concrete_block_01/reference.json). [Авторы и лицензии](KNOWLEDGE.md#происхождение-ресурсов) описаны отдельно.
+
+### Локальная генерация
+
+1. Проверьте `nvidia-smi`. Для RTX 3060 используйте подходящий [драйвер NVIDIA](https://www.nvidia.com/Download/index.aspx). На 12 ГБ VRAM запускайте по одному заданию, batch 1. Закройте лишние модели после сохранения работы.
+2. Установите [7-Zip](https://www.7-zip.org/). Распакуйте `ComfyUI_windows_portable_nvidia.7z` из [официального релиза](https://github.com/Comfy-Org/ComfyUI/releases) для NVIDIA x64. Если уже есть рабочая установка, проверьте её структуру. Задайте в `portable` каталог, где вместе лежат `run_nvidia_gpu.bat`, `python_embeded/python.exe` и `ComfyUI/main.py`. Пакет содержит свои Python и PyTorch. Отдельная установка CUDA Toolkit для штатной сборки Portable не нужна.
+3. Оставьте `comfy_url = "http://127.0.0.1:8188"` либо укажите другой порт на этом же IP. Клиент проверяет `/system_stats` и `/object_info`. При отсутствии сервера он запускает Portable с отключёнными custom/API nodes. Если вы заранее запустили `run_nvidia_gpu.bat`, сервер должен относиться к тому же каталогу. Результаты читаются из каталога вывода указанной установки. Журнал автоматического запуска — `runtime/comfy.log`.
+4. Сначала проверьте применимость [условий моделей](KNOWLEDGE.md#происхождение-ресурсов). У Hunyuan есть территориальные ограничения. При допустимом использовании загрузите только нужные модели. Команда `--with-hunyuan` также восстанавливает сканы Poly Haven. `--sdxl` отдельно скачивает только SDXL.
+
+```powershell
+uv run --frozen python -m pipeline.resources --with-hunyuan
+uv run --frozen python -m pipeline.resources --sdxl
+uv run --offline --frozen python -m pipeline.comfy
+uv run --offline --frozen asset doctor concrete_block_01
+```
+
+| Назначение | Файл в `ComfyUI/models/checkpoints/` | Размер и привязки |
+|---|---|---|
+| Один вид → GLB | `hunyuan3d-dit-v2_fp16.safetensors` | 4,93 ГБ · [Hunyuan](../workflows/hy3d_20.inputs.json) |
+| Текст → PNG | `sd_xl_base_1.0.safetensors` | 6,94 ГБ · [SDXL](../workflows/sdxl.inputs.json) |
+
+`doctor` выдаёт отдельные результаты в `assets/<id>/reports/doctor.json`. Отсутствие хотя бы одного компонента даёт ненулевой код. До первого выбора GLB ожидается `selection FAIL`. Для процедурного контейнера диагностика тоже проверяет GPU и UE, хотя экспорт возможен отдельно. Продолжайте по [инструкции основного блока](../README.md#первый-выбор-формы) и [инструкции SDXL](../README.md#входы-остальных-предметов).
+
+## 5. Повторный запуск и обновления
+
+После обновления исходников синхронизируйте зависимости через `uv sync --frozen --python 3.11`. При готовом кеше добавьте `--offline`. Повторный запуск помощника без доступа к индексам пакетов выглядит так.
+
+```powershell
+uv run --offline --no-project --python 3.11 setup_workspace.py --offline
+uv run --offline --frozen python -m pytest -q
+```
+
+`uv --offline` управляет установкой зависимостей uv. Загрузчики данных, поиск Fab и вход в аккаунт сами используют сеть. С готовыми файлами обычная сборка работает локально. Для смены версии Blender, UE или Portable зафиксируйте прежние версии, сравните скрипты, графы и входы, затем проверьте один предмет перед пакетным запуском.

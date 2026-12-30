@@ -1,0 +1,35 @@
+{
+  "id": "fab_b5fad4465ca044b196cf74051936b0e6_2",
+  "title": "Moss Patch",
+  "source": "https://www.fab.com/listings/b5fad446-5ca0-44b1-96cf-74051936b0e6",
+  "creator": "Quixel Megascans",
+  "license_options": [
+    {
+      "name": "Personal",
+      "slug": "personal",
+      "isFree": true
+    },
+    {
+      "name": "Professional",
+      "slug": "professional",
+      "isFree": true
+    }
+  ],
+  "isAiForbidden": false,
+  "format": "texture-set",
+  "listing": "b5fad446-5ca0-44b1-96cf-74051936b0e6",
+  "variant": 2,
+  "archive_sha256": "87cbac15567f2cff0cecee4247d07880e86d9d5d38e4b7356cc5b48fcdb6690c",
+  "tile_size_m": 0.5,
+  "resolution": 2048,
+  "maps": {
+    "BaseColor": {
+      "encoding": "sRGB",
+      "sha256": "0363477f7b2f7d2e784cee25cfcbc278ec8751bb85d9470a4218f2617f99c841"
+    },
+    "Roughness": {
+      "encoding": "linear",
+      "sha256": "6ea6839203d368609b2a11bf1869fed2f9a886dfa239fe315781abbe50b770ad"
+    }
+  }
+}

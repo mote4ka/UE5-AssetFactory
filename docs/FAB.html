@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бетон · материалы Fab в UE5</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171c1c;color:#f5f2e9;font:16px/1.45 "Segoe UI",sans-serif}
+main{width:min(1552px,96%);margin:auto;padding:28px 0}
+header,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(26px,2.4vw,40px);font-weight:600;letter-spacing:-.03em}
+h2{font-size:21px;font-weight:600}
+small,label{color:#d7e492;font:600 14px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+p,figcaption{color:#c3ccc9}
+b{color:#fff;font-weight:600}
+a{color:inherit;text-underline-offset:4px}
+a:hover{color:#e1ee9b}
+select{appearance:auto;background:#242c2c;color:#f5f2e9;padding:.55em .75em;margin-left:.6em;border:1px solid #596663;border-radius:6px;font:16px "Segoe UI",sans-serif}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+figure{min-width:0}
+.photo{position:relative;display:block;aspect-ratio:1.88;background:#283030;overflow:hidden;border-radius:9px}
+img{width:100%;height:auto;display:block;border-radius:8px}
+.photo img{height:100%;object-fit:cover}
+main[data-view="ue_close"] .photo img{transform:translate(8%,-12%) scale(1.32)}
+.photo span{position:absolute;left:16px;top:16px;background:#1a2222ed;padding:7px 13px;border-radius:5px;font-weight:600}
+figcaption{font-size:16px;padding:10px 0}
+.lower{border-top:1px solid #47524e;padding:22px 0;display:grid;grid-template-columns:1.18fr 1fr 1.27fr;gap:28px}
+.lower article{display:flex;flex-direction:column;gap:12px}
+.maps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:auto}
+.maps figcaption{font-size:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+[hidden]{display:none!important}
+#local{border-left:3px solid #d7e492;background:#283030;padding:12px 16px;margin-top:16px}
+.empty{display:grid;place-items:center;min-height:90px;background:#283030;border-radius:8px;color:#c3ccc9;font-size:14px;text-align:center;padding:12px}
+.photo.empty{padding-top:56px}
+i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+footer{padding-top:16px;border-top:1px solid #47524e;display:flex;gap:24px;flex-wrap:wrap;font-size:14px;color:#cad2ce}
+@media(max-width:880px){.pair,.lower{grid-template-columns:1fr}.lower{gap:18px}.maps{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main data-view="ue_close">
+<header><div><small>AssetFactory &nbsp; / &nbsp; Quixel Megascans &nbsp; / &nbsp; Unreal Engine 5</small>
+<h1>Бетонный блок &nbsp;·&nbsp; Один скан и смесь трёх</h1></div>
+<label>Камера<select id="view"><option value="ue_close">Крупный план</option><option value="ue_eye">С уровня глаз</option><option value="ue_scale">Масштаб</option><option value="ue_collision">Коллизия</option></select></label></header>
+<p id="local" hidden>Часть файлов отсутствует в этой копии. Для снимков нужен <a href="FAB.md#повторить-сборку">отдельный прогон блока</a>, для обломков — <a href="FAB.md#проверить-fbx">команда fab mesh</a>. После сборки обновите страницу.</p>
+<div class="pair">
+<figure><a class="photo" data-output="../assets/concrete_block_fab/previews/single/ue_close.png"><img alt="Исходный материал в UE5" data-image="../assets/concrete_block_fab/previews/single/ue_close.png"><span>01 &nbsp; Один скан</span></a>
+<figcaption><b>Concrete Damaged</b> &nbsp;·&nbsp; Вариант с исходными потёками и маркировкой</figcaption></figure>
+<figure><a class="photo" data-output="../assets/concrete_block_fab/previews/ue_close.png"><img alt="Три слоя в UE5" data-image="../assets/concrete_block_fab/previews/ue_close.png"><span>02 &nbsp; Смесь трёх сканов</span></a>
+<figcaption><b>+ Mossy Cracked Concrete и Moss Patch</b> &nbsp;·&nbsp; Та же геометрия и свет</figcaption></figure>
+</div>
+<section class="lower">
+<article><small>Меш из Fab &nbsp; / &nbsp; Blender Cycles</small>
+<a data-output="../runtime/fab-mesh/b056e89c-d9dc-4ff6-bf04-45049a8bef52/2/opengl/preview.png"><img alt="Скан обломков бетона в Blender" data-image="../runtime/fab-mesh/b056e89c-d9dc-4ff6-bf04-45049a8bef52/2/opengl/preview.png"></a></article>
+<article><h2>Concrete Rubble · Mid</h2>
+<p>Один FBX, 10 частей. Размер всей группы в сцене составляет 14 × 10,14 × 6,29 см. У каждой части есть UV0.</p>
+<p><b>9 134</b> треугольника &nbsp;·&nbsp; <b>4 587</b> вершин</p>
+<p>В Blender подключены Base Color, Roughness и Normal. Сцена сохранена отдельно от блока.</p>
+<p><a data-output="../runtime/fab-mesh/b056e89c-d9dc-4ff6-bf04-45049a8bef52/2/opengl/mesh.blend">Сцена Blender</a> &nbsp; <a data-output="../runtime/fab-mesh/b056e89c-d9dc-4ff6-bf04-45049a8bef52/2/opengl/mesh.fbx">FBX</a> &nbsp; <a data-output="../runtime/fab-mesh/b056e89c-d9dc-4ff6-bf04-45049a8bef52/2/opengl/report.json">Отчёт</a></p></article>
+<article><h2>Как распределились слои</h2>
+<p>Средние веса контрольного прогона до нанесения декалей. Металлические петли исключены из расчёта.</p>
+<div class="legend"><span><i style="background:#eb695b"></i>Основа 49,8 %</span><span><i style="background:#95c979"></i>Трещины 39,6 %</span><span><i style="background:#6ea6f2"></i>Мох 10,6 %</span></div>
+<div class="maps"><figure><a data-output="../assets/concrete_block_fab/export/T_ConcreteBlock_Fab_BC.png"><img alt="Base Color" data-image="../assets/concrete_block_fab/export/T_ConcreteBlock_Fab_BC.png"></a><figcaption>Base Color</figcaption></figure>
+<figure><a data-output="../assets/concrete_block_fab/textures/baked/FabWeights.png"><img alt="Веса RGB" data-image="../assets/concrete_block_fab/textures/baked/FabWeights.png"></a><figcaption>Веса RGB</figcaption></figure>
+<figure><a data-output="../assets/concrete_block_fab/export/T_ConcreteBlock_Fab_N.png"><img alt="Normal DX" data-image="../assets/concrete_block_fab/export/T_ConcreteBlock_Fab_N.png"></a><figcaption>Normal DX</figcaption></figure>
+<figure><a data-output="../assets/concrete_block_fab/export/T_ConcreteBlock_Fab_ORM.png"><img alt="ORM" data-image="../assets/concrete_block_fab/export/T_ConcreteBlock_Fab_ORM.png"></a><figcaption>ORM</figcaption></figure></div>
+</article></section>
+<footer>Локальные результаты · нажмите на кадр или карту, чтобы открыть оригинал
+<a href="../assets/concrete_block_fab/manifest.json">Манифест</a>
+<a data-output="../assets/concrete_block_fab/export/SM_ConcreteBlock_Fab.fbx">FBX блока</a>
+<a data-output="../assets/concrete_block_fab/reports/fab_layers.json">Веса слоёв</a>
+<a href="FAB.md">Инструкция</a></footer>
+</main>
+<script>
+function update() {
+  const view = document.querySelector("#view").value
+  document.querySelector("main").dataset.view = view
+  const images = document.querySelectorAll("img[data-image]")
+  function refresh() {
+    document.querySelector("#local").hidden = !document.querySelector(".empty")
+    for (const link of document.querySelectorAll("a[data-output]:not(:has(img))")) {
+      const probe = link.dataset.output.includes("/fab-mesh/") ? "preview.png" : "FabWeights.png"
+      const available = document.querySelector('img[data-image$="' + probe + '"][data-ready]')
+      link.hidden = !available
+      if (available) link.href = link.dataset.output
+      else link.removeAttribute("href")
+    }
+  }
+  for (const img of images) {
+    const link = img.closest("a")
+    const path = img.dataset.image.replace("ue_close.png", view + ".png")
+    if (img.getAttribute("src") === path) continue
+    const hint = link.querySelector("em") || document.createElement("em")
+    hint.textContent = path.includes("/single/") ? "Нужен снимок с одним сканом из previews/single/" :
+      path.includes("/fab-mesh/") ? "Сначала выполните fab mesh" :
+      link.classList.contains("photo") ? "Нужен кадр из UE5" : "Нет карты"
+    if (!hint.isConnected) link.append(hint)
+    function show(ok) {
+      img.hidden = !ok
+      img.toggleAttribute("data-ready", ok)
+      link.classList.toggle("empty", !ok)
+      hint.hidden = ok
+      if (ok) link.href = path
+      else link.removeAttribute("href")
+      refresh()
+    }
+    img.onload = () => show(true)
+    img.onerror = () => show(false)
+    img.src = path
+  }
+}
+document.querySelector("#view").addEventListener("change", update)
+update()
+</script>
+</html>

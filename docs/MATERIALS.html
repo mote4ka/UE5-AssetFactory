@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetFactory · Материалы в UE5</title>
+<style>
+:root { color-scheme: dark; --panel: #202324; --line: #383b3c; --soft: #a7afad; --gold: #f7ce77; }
+* { box-sizing: border-box }
+body { margin: 0; background: #141617; color: #f5f6f5; font: 15px/1.45 "Segoe UI", sans-serif; }
+main { width: min(96%, 1720px); margin: 0 auto; padding: 18px 12px 30px }
+header, .bar, .cluster, .brand, footer { display: flex; align-items: center }
+header, .bar, footer { justify-content: space-between; gap: 12px }
+header { border-bottom: 1px solid var(--line); padding-bottom: 18px }
+.brand { font: 650 18px "Segoe UI", sans-serif; letter-spacing: -.3px; gap: 12px }
+.logo { display: inline-block; width: 23px; height: 23px; transform: skew(-18deg); background: linear-gradient(90deg, var(--gold) 25%, transparent 25% 35%, var(--gold) 35% 60%,transparent 60% 70%,var(--gold) 70%); }
+.muted, figcaption, footer { color: var(--soft); font-size: 13px }
+.tag { font: 12px/1.5 Consolas, monospace; color: var(--soft); text-transform: uppercase; letter-spacing: 1.4px }
+.layout { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 30px; margin-top: 24px }
+nav { display: grid; gap: 8px; align-content: start }
+nav .tag { margin: 5px 0 10px 4px }
+button { font: inherit; border: 0; color: #ccd0cf; background: transparent; padding: 8px 13px; border-radius: 6px; cursor: pointer; transition: background .12s, color .12s }
+button:disabled { opacity: .44; cursor: default }
+button:enabled:hover { background: #363a3b; color: white }
+button:focus-visible, a:focus-visible, #stage:focus-within { outline: 2px solid var(--gold); outline-offset: 3px }
+nav button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 9px; border: 1px solid transparent; font-size: 14px; font-weight: 500 }
+nav button[aria-pressed=true] { border-color: #8d7545; color: #ffde9a; background: #342f25 }
+nav img { width: 60px; height: 46px; border-radius: 4px; object-fit: cover; background: #262929 }
+section { min-width: 0 }
+h1 { margin: 0; font-size: clamp(24px, 2.2vw, 36px); letter-spacing: -.8px; font-weight: 610; line-height: 1.2 }
+p { margin: 8px 0 0; color: #c2c9c7 }
+.bar { margin: 18px 0 14px; flex-wrap: wrap }
+.cluster { font-size: 14px; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: #1d2021 }
+.cluster button[aria-pressed=true] { background: #414646; color: white }
+#mode button[aria-pressed=true] { background: var(--gold); color: #262115 }
+[hidden] { display: none !important }
+#stage { --split: 50%; position: relative; margin-inline: auto; overflow: hidden; width: min(100%, 103vh); aspect-ratio: 1.6; border-radius: 8px; background: var(--panel); isolation: isolate; }
+#stage.wide { width: min(100%, 132vh); aspect-ratio: 2 }
+#stage>img { position: absolute; width: 100%; height: 100%; inset: 0; user-select: none; object-fit: contain }
+#before { clip-path: inset(0 calc(100% - var(--split)) 0 0) }
+#divider { position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; transform: translateX(-1px); background: white; box-shadow: 0 0 4px #0007 }
+#divider::after { content: "‹   ›"; white-space: pre; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font: bold 22px/38px Arial,sans-serif; text-align: center; background: #191c1e; color: white; width: 44px; height: 40px; border: 2px solid white; border-radius: 22px; box-shadow: 0 2px 6px #0003 }
+.badge { position: absolute; margin: 14px; left: 0; top: 0; padding: 5px 12px; border-radius: 5px; background: #101414cc; font-size: 13px; font-weight: 500; color: white }
+.badge.right { left: auto; right: 0; color: var(--gold) }
+input[type=range] { position: absolute; display: block; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: col-resize; touch-action: pan-y }
+#maps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px }
+figure { margin: 0; background: var(--panel); border-radius: 8px; overflow: hidden }
+figure img { width: 100%; aspect-ratio: 1; display: block; object-fit: contain }
+figcaption { padding: 10px 14px }
+footer { margin-top: 14px; flex-wrap: wrap }
+a { color: var(--gold); text-underline-offset: 4px }
+#warning { color: var(--gold); border-left: 2px solid var(--gold); padding-left: 12px }
+@media (max-width: 1020px) {
+  .layout { grid-template-columns: 100%; gap: 17px; margin-top: 12px }
+  nav { display: flex; gap: 6px; overflow-x: auto; padding: 5px 4px }
+  nav .tag { display: none }
+  nav button { flex-shrink: 0; padding: 6px 9px; gap: 7px }
+  nav img { width: 34px; height: 30px }
+  #stage, #stage.wide { width: 100% }
+}
+@media (max-width: 680px) {
+  main { width: 100%; padding: 14px }
+  header .tag { font-size: 10px }
+  header .muted, nav img { display: none }
+  nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px }
+  nav button { justify-content: center; text-align: center; font-size: 13px }
+  .bar { margin: 14px 0; gap: 7px }
+  .cluster { width: 100% }
+  .cluster button { flex: 1 1 auto; padding: 7px 9px; font-size: 13px }
+  p { font-size: 14px }
+  .badge { margin: 7px; padding: 3px 8px }
+  #maps { grid-template-columns: 100% }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><i class="logo"></i> AssetFactory <span class="muted">/ &nbsp; Материалы</span></div>
+  <span class="tag">Unreal Engine 5.8</span>
+</header>
+<div class="layout">
+  <nav id="picker" aria-label="Предметы"><span class="tag">Сцена и предметы</span></nav>
+  <section>
+    <h1 id="title"></h1>
+    <p id="caption"></p>
+    <div class="bar">
+      <div class="cluster" id="view" role="group" aria-label="Ракурс">
+        <button data-view="close">Крупно</button><button data-view="eye">С уровня глаз</button><button data-view="maps">Карты</button>
+      </div>
+      <div class="cluster" id="mode" role="group" aria-label="Вариант">
+        <button data-mode="before">До</button><button data-mode="split">Сравнить</button><button data-mode="after">После</button>
+      </div>
+    </div>
+    <div id="stage">
+      <img id="after" alt="Новый материал">
+      <img id="before" alt="Исходный материал">
+      <span class="badge" id="oldLabel">До</span>
+      <span class="badge right" id="newLabel">После</span>
+      <div id="divider"></div>
+      <input id="line" type="range" min="0" max="100" value="50" aria-label="Доля исходного кадра">
+    </div>
+    <div id="maps" hidden></div>
+    <p id="warning" hidden>Нет локальных результатов. После установки выполните сборку нужного предмета.</p>
+    <footer><span id="hint"></span><a id="open" target="_blank" rel="noopener">Открыть кадр целиком ↗</a></footer>
+  </section>
+</div>
+</main>
+<script>
+const items = [
+  {
+    "id": "concrete_block_01",
+    "stem": "ConcreteBlock_01",
+    "run": "20261230T185452Z-44b9916b",
+    "title": "Бетонный блок",
+    "text": "Зерно бетона, сколы краски и следы стока под монтажными петлями. У стали и ржавчины разный блеск."
+  },
+  {
+    "id": "trash_bag_01",
+    "stem": "TrashBag_01",
+    "run": "20261230T185542Z-ec57d193",
+    "title": "Мусорный пакет",
+    "text": "Поперёк складок проходит полоса ленты. На плёнке видны затёртые участки и брызги у основания."
+  },
+  {
+    "id": "tire_01",
+    "stem": "Tire_01",
+    "run": "20261230T185632Z-60e8e025",
+    "title": "Покрышка",
+    "text": "На боковине отлита размерность. Свет по-разному ложится на протектор, борт и след от мела."
+  },
+  {
+    "id": "old_sofa_01",
+    "stem": "OldSofa_01",
+    "run": "20261230T185145Z-e62fab5f",
+    "title": "Старый диван",
+    "text": "Видны залоснившаяся ткань, стежки на заплате и след от чашки на левой подушке."
+  },
+  {
+    "id": "metal_container_01",
+    "stem": "MetalContainer_01",
+    "run": "20261230T185720Z-929a4d27",
+    "title": "Контейнер",
+    "text": "Потёки под ободом, обрывок объявления и трафаретный номер. На границах сколов открывается сталь."
+  },
+  {
+    "id": "concrete_block_01",
+    "run": "20261230T185956Z-9aab6ccd",
+    "title": "Общая сцена",
+    "text": "Пять предметов в одном кадре. Камера находится на высоте 164 см, освещение в обоих вариантах одинаковое.",
+    "group": true
+  }
+];
+const $ = id => document.getElementById(id);
+const base = item => "../assets/" + item.id + "/";
+const frame = (item, view, old) => {
+  const folder = base(item) + (old ? "reports/p1/" + item.run + "/" : "");
+  if (item.group) return folder + (old ? "group.png" : "previews/ue_group.png");
+  return folder + "previews/ue_" + view + ".png";
+};
+let index = 0, mode = "after", view = "close";
+const pressed = (element, yes) => element.setAttribute("aria-pressed", String(yes));
+let generation = 0;
+function warn(message) {
+  $("warning").textContent = message;
+  $("warning").hidden = false;
+}
+function available(path) {
+  return new Promise(resolve => {
+    const probe = new Image();
+    probe.onload = () => resolve(true);
+    probe.onerror = () => resolve(false);
+    probe.src = path;
+  });
+}
+
+function showMaps(item) {
+  $("maps").replaceChildren();
+  const maps = [
+    ["Шероховатость · ORM G", "textures/baked/Roughness.png"],
+    ["Металл · ORM B", "textures/baked/Metallic.png"],
+    ["Нормаль · DirectX", "export/T_" + item.stem + "_N.png"],
+    ["Маска декалей", "textures/baked/Decals.png"]
+  ];
+  for (const [label, file] of maps) {
+    const figure = document.createElement("figure");
+    const link = document.createElement("a");
+    const caption = document.createElement("figcaption");
+    const img = new Image();
+    img.onerror = () => {
+      if (!img.isConnected || view !== "maps") return;
+      link.remove();
+      caption.textContent = label + " · нет карты";
+      warn("Для карт выполните uv run --offline --frozen asset build " + item.id + " --until export --resume");
+    };
+    img.alt = caption.textContent = label;
+    img.src = link.href = base(item) + file;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.append(img);
+    figure.append(link, caption);
+    $("maps").append(figure);
+  }
+}
+function compare() {
+  const split = mode === "split";
+  $("stage").style.setProperty("--split", (split ? $("line").value : mode === "after" ? 0 : 100) + "%");
+  $("divider").hidden = $("line").hidden = !split;
+  $("oldLabel").hidden = mode === "after";
+  $("newLabel").hidden = mode === "before";
+  $("open").href = $(mode === "before" ? "before" : "after").src;
+  $("hint").textContent = view === "maps" ? "Карты 2048 × 2048. Нажмите на карту, чтобы открыть оригинал." :
+    split ? "Перетащите границу или используйте стрелки на клавиатуре." : "Кадр из UE5. Нажмите «Сравнить», чтобы увидеть разницу.";
+  document.querySelectorAll("[data-mode]").forEach(b => pressed(b,b.dataset.mode === mode));
+}
+async function select() {
+  const request = ++generation;
+  const item = items[index];
+  $("warning").hidden = true;
+  if (item.group) view = "close";
+  $("title").textContent = item.title;
+  $("caption").textContent = item.text;
+  $("view").hidden = !!item.group;
+  $("stage").classList.toggle("wide",!!item.group);
+  $("stage").hidden = $("mode").hidden = $("open").hidden = view === "maps";
+  $("maps").hidden = view !== "maps";
+  if (view === "maps") showMaps(item);
+  document.querySelectorAll("nav button").forEach((b,i) => pressed(b,i===index));
+  document.querySelectorAll("[data-view]").forEach(b => pressed(b,b.dataset.view === view));
+  if (view === "maps") {
+    $("hint").textContent = "Нажмите на карту, чтобы открыть оригинал.";
+    return;
+  }
+  $("stage").hidden = $("mode").hidden = $("open").hidden = true;
+  $("hint").textContent = "Поиск локальных кадров…";
+  const old = frame(item, view, true), current = frame(item, view, false);
+  const [hasOld, hasCurrent] = await Promise.all([available(old), available(current)]);
+  if (request !== generation) return;
+  const command = "uv run --offline --frozen asset " +
+    (item.group ? "scene" : "build " + item.id + " --all --resume");
+  if (!hasOld && !hasCurrent) {
+    warn("Снимки хранятся локально. После подготовки входов выполните " + command);
+    $("hint").textContent = "Порядок установки и подготовки исходников описан в docs/INSTALL.md.";
+    return;
+  }
+  $("before").hidden = !hasOld;
+  $("after").hidden = !hasCurrent;
+  if (hasOld) $("before").src = old;
+  if (hasCurrent) $("after").src = current;
+  if (!hasOld || !hasCurrent) mode = hasCurrent ? "after" : "before";
+  for (const b of document.querySelectorAll("[data-mode]")) {
+    b.disabled = b.dataset.mode === "split" ? !(hasOld && hasCurrent) :
+      b.dataset.mode === "before" ? !hasOld : !hasCurrent;
+  }
+  $("stage").hidden = $("mode").hidden = $("open").hidden = false;
+  compare();
+  if (!hasOld) $("hint").textContent = "Текущий кадр UE5. Для сравнения нужен архив исходной серии P2.";
+  if (!hasCurrent) $("hint").textContent = "Кадр из архива P2. Для новой версии выполните " + command;
+}
+items.forEach((item,i) => {
+  const btn = document.createElement("button");
+  const thumb = new Image();
+  thumb.alt = "";
+  thumb.onerror = () => thumb.hidden = true;
+  thumb.src = frame(item,"close",false);
+  btn.append(thumb,item.title);
+  btn.onclick = () => { index=i; select(); };
+  $("picker").append(btn);
+});
+document.querySelectorAll("[data-mode]").forEach(b => {
+  b.onclick = () => { mode = b.dataset.mode; compare(); if (mode === "split") $("line").focus(); };
+});
+document.querySelectorAll("[data-view]").forEach(b => {
+  b.onclick = () => { view = b.dataset.view; select(); };
+});
+$("line").oninput = compare;
+select();
+</script>
+</body>
+</html>

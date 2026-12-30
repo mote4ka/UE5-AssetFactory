@@ -1,0 +1,26 @@
+{
+  "title": "Rough Concrete",
+  "id": "rough_concrete",
+  "creator": "Dimitrios Savva",
+  "source": "https://polyhaven.com/a/rough_concrete",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "dimensions_m": [
+    1.23,
+    1.23
+  ],
+  "tile_size_m": 1.23,
+  "resolution": 2048,
+  "maps": {
+    "BaseColor": {
+      "encoding": "sRGB",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rough_concrete/rough_concrete_diff_2k.png",
+      "sha256": "5661c6dc27930a003cc34e076698273b5628cc7a7d84d6666660634b341201c5"
+    },
+    "Roughness": {
+      "encoding": "linear",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rough_concrete/rough_concrete_rough_2k.png",
+      "sha256": "04f4400516249b79da9ef25d0567f4d9142da431152096ed99b5fab68cd4eca5"
+    }
+  }
+}

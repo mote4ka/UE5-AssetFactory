@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "id": "trash_bag_01",
+  "stem": "TrashBag_01",
+  "description": "Тяжёлый завязанный мешок из чёрного полиэтилена",
+  "source": {
+    "mode": "image",
+    "file": "references/isolated.png",
+    "sdxl": {
+      "seed": 54524,
+      "prompt": "(full length wide shot:1.35) studio photograph of a (single small tied black plastic trash bag:1.25) standing in the middle of a plain pure white background, plenty empty white space around it, twisted neck sticking up, irregular bulging body, tiny black trash sack, soft diffuse lighting, no shadows",
+      "negative": "close up, macro, box, zoom, square, plastic wrap, cut off"
+    },
+    "outline": [
+      [
+        336,
+        693
+      ],
+      [
+        343,
+        641
+      ],
+      [
+        359,
+        562
+      ],
+      [
+        387,
+        473
+      ],
+      [
+        414,
+        414
+      ],
+      [
+        447,
+        371
+      ],
+      [
+        471,
+        336
+      ],
+      [
+        488,
+        317
+      ],
+      [
+        481,
+        285
+      ],
+      [
+        456,
+        277
+      ],
+      [
+        431,
+        241
+      ],
+      [
+        433,
+        219
+      ],
+      [
+        468,
+        199
+      ],
+      [
+        489,
+        203
+      ],
+      [
+        511,
+        226
+      ],
+      [
+        545,
+        195
+      ],
+      [
+        563,
+        187
+      ],
+      [
+        592,
+        206
+      ],
+      [
+        616,
+        243
+      ],
+      [
+        614,
+        259
+      ],
+      [
+        567,
+        270
+      ],
+      [
+        544,
+        289
+      ],
+      [
+        548,
+        320
+      ],
+      [
+        590,
+        380
+      ],
+      [
+        636,
+        449
+      ],
+      [
+        654,
+        490
+      ],
+      [
+        704,
+        590
+      ],
+      [
+        725,
+        663
+      ],
+      [
+        749,
+        716
+      ],
+      [
+        740,
+        750
+      ],
+      [
+        762,
+        788
+      ],
+      [
+        754,
+        826
+      ],
+      [
+        699,
+        844
+      ],
+      [
+        551,
+        851
+      ],
+      [
+        380,
+        843
+      ],
+      [
+        327,
+        831
+      ],
+      [
+        296,
+        796
+      ],
+      [
+        314,
+        765
+      ],
+      [
+        344,
+        750
+      ]
+    ]
+  },
+  "shape": {
+    "workflow": "hy3d_20.api.json",
+    "seed": 23514,
+    "variants": 1
+  },
+  "mesh": {
+    "dimensions_cm": [
+      55,
+      49,
+      78
+    ],
+    "pivot": "bottom_center",
+    "target_triangles": 20000,
+    "collision": "compound",
+    "nanite": false,
+    "profile": "bag"
+  },
+  "surface": {
+    "material": "polyethylene",
+    "resolution": 2048,
+    "tile_size_m": 1,
+    "bake_margin_px": 16,
+    "roughness_multiplier": 1,
+    "metallic": 0,
+    "normal_export": "DirectX",
+    "packing": "ORM",
+    "wetness": 0.14,
+    "tint": [
+      1,
+      1,
+      1
+    ],
+    "wear": {
+      "seed": 24214,
+      "bottom": 0.68,
+      "dust": 0.48,
+      "crevices": 0.58,
+      "chips": 0
+    },
+    "detail": {
+      "seed": 24221,
+      "relief": 1,
+      "weathering": 0.9,
+      "decals": [
+        {
+          "kind": "tape",
+          "plane": "+y",
+          "center_cm": [-7, 31],
+          "size_cm": [14, 4.4],
+          "angle_deg": -21,
+          "opacity": 0.8
+        }
+      ]
+    }
+  },
+  "ue": {
+    "destination": "/Game/Environment/Props/TrashBag_01",
+    "master": "/Game/Materials/M_Master_StaticProp_P2"
+  }
+}

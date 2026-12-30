@@ -1,0 +1,7 @@
+[local]
+portable = ".local/ComfyUI_windows_portable"
+blender = 'D:\Tools\Blender\blender.exe'
+unreal = 'D:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+project = "validation/AssetValidation.uproject"
+comfy_url = "http://127.0.0.1:8188"
+timeout_s = 1200

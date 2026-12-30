@@ -1,0 +1,26 @@
+{
+  "title": "Chipped Concrete",
+  "id": "chipped_concrete",
+  "creator": "Amal Kumar",
+  "source": "https://polyhaven.com/a/chipped_concrete",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "dimensions_m": [
+    2.00208,
+    2.00208
+  ],
+  "tile_size_m": 2,
+  "resolution": 2048,
+  "maps": {
+    "BaseColor": {
+      "encoding": "sRGB",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/chipped_concrete/chipped_concrete_diff_2k.png",
+      "sha256": "6e700fe1f278685292a3c1bebeafe9193f28278af5ef086a018a6e002314c285"
+    },
+    "Roughness": {
+      "encoding": "linear",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/chipped_concrete/chipped_concrete_rough_2k.png",
+      "sha256": "a3237b08259f00e51a9e8cf9c0e398fedb0f4ea92f0afb4c34ccd17d1f362c42"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "image": [
+    "56",
+    "image"
+  ],
+  "seed": [
+    "3",
+    "seed"
+  ],
+  "prefix": [
+    "82",
+    "filename_prefix"
+  ],
+  "checkpoint": [
+    "54",
+    "ckpt_name"
+  ],
+  "checkpoint_sha256": "360bc281fc956d4acac0c3d36d5ec0ebf8cdddbf4b8892e894d12419388d479b",
+  "revision": "15c2937a842a1f8cb5cedc840790ef973b583e5f",
+  "template": "3d_hunyuan3d_image_to_model.json"
+}

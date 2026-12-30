@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "concrete_block_fab",
+  "stem": "ConcreteBlock_Fab",
+  "description": "Бетонный блок с фактурами Quixel из Fab",
+  "source": {
+    "mode": "image",
+    "file": "references/isolated.png"
+  },
+  "shape": {
+    "workflow": "hy3d_20.api.json",
+    "seed": 42891,
+    "variants": 1
+  },
+  "mesh": {
+    "dimensions_cm": [
+      180,
+      45,
+      65
+    ],
+    "pivot": "bottom_center",
+    "target_triangles": 15000,
+    "collision": "convex",
+    "nanite": false
+  },
+  "surface": {
+    "material": "fab_f3886d7c069849c5ba07d5d86e463876_2",
+    "resolution": 2048,
+    "tile_size_m": 2.0,
+    "bake_margin_px": 16,
+    "roughness_multiplier": 1,
+    "metallic": "mask",
+    "normal_export": "DirectX",
+    "packing": "ORM",
+    "fab_layers": {
+      "cracks": {
+        "uid": "43264bd3-da3d-4d55-8cf4-5eee15eb921e",
+        "file": 2,
+        "sha256": "fe6effc4771a61b02726cca0b5b848f749c5c1fd666d970cd96dcf50712dacc7",
+        "strength": 0.94,
+        "tint_linear": [0.76, 0.94, 1.06],
+        "relief_mm": 6
+      },
+      "moss": {
+        "uid": "b5fad446-5ca0-44b1-96cf-74051936b0e6",
+        "file": 2,
+        "sha256": "87cbac15567f2cff0cecee4247d07880e86d9d5d38e4b7356cc5b48fcdb6690c",
+        "strength": 0.96,
+        "tint_linear": [0.56, 1.48, 0.95],
+        "relief_mm": 3.2
+      }
+    },
+    "detail": {
+      "seed": 42980,
+      "relief": 1,
+      "weathering": 0.9,
+      "decals": [
+        {
+          "kind": "hazard",
+          "plane": "+y",
+          "center_cm": [-55, 36],
+          "size_cm": [44, 16],
+          "angle_deg": -2,
+          "opacity": 0.94
+        },
+        {
+          "kind": "stencil",
+          "plane": "+y",
+          "center_cm": [50, 34],
+          "size_cm": [37, 15],
+          "angle_deg": 2,
+          "opacity": 0.89,
+          "text": "Б-17"
+        },
+        {
+          "kind": "hazard",
+          "plane": "-y",
+          "center_cm": [54, 35],
+          "size_cm": [42, 17],
+          "angle_deg": -3,
+          "opacity": 0.9
+        },
+        {
+          "kind": "stencil",
+          "plane": "-y",
+          "center_cm": [-44, 33],
+          "size_cm": [36, 15],
+          "angle_deg": -1,
+          "opacity": 0.8,
+          "text": "Б-17"
+        }
+      ]
+    }
+  },
+  "ue": {
+    "destination": "/Game/Environment/Props/ConcreteBlock_Fab",
+    "master": "/Game/Materials/M_Master_StaticProp"
+  }
+}

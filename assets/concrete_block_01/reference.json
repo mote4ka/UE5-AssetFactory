@@ -1,0 +1,139 @@
+{
+  "title": "Concrete barrier 20180625",
+  "author": "Santeri Viinamäki",
+  "source": "https://commons.wikimedia.org/wiki/File:Concrete_barrier_20180625.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "changes": "Foreground mask, crop and resample to 1024 × 1024. Prepared image under CC BY-SA 4.0.",
+  "purpose": "Shape only. PBR maps from Poly Haven.",
+  "basis_width": 500,
+  "polygon": [
+    [
+      94.2,
+      251
+    ],
+    [
+      98.2,
+      202
+    ],
+    [
+      100,
+      200
+    ],
+    [
+      156.9,
+      183.3
+    ],
+    [
+      158.3,
+      178
+    ],
+    [
+      160.3,
+      176.1
+    ],
+    [
+      162.8,
+      175.3
+    ],
+    [
+      165.3,
+      176.7
+    ],
+    [
+      167,
+      180.7
+    ],
+    [
+      286.2,
+      145.3
+    ],
+    [
+      287,
+      141.8
+    ],
+    [
+      289,
+      139.5
+    ],
+    [
+      292.8,
+      138.9
+    ],
+    [
+      295.7,
+      140.5
+    ],
+    [
+      297,
+      142.05
+    ],
+    [
+      315.5,
+      136.8
+    ],
+    [
+      318,
+      136.85
+    ],
+    [
+      334.4,
+      142.3
+    ],
+    [
+      338.3,
+      146.5
+    ],
+    [
+      356.35,
+      201
+    ],
+    [
+      355.9,
+      230
+    ],
+    [
+      331.5,
+      242.6
+    ],
+    [
+      329.9,
+      241.5
+    ],
+    [
+      327,
+      233.5
+    ],
+    [
+      198,
+      294
+    ],
+    [
+      195.5,
+      296
+    ],
+    [
+      194,
+      311
+    ],
+    [
+      149,
+      332
+    ],
+    [
+      144,
+      332.5
+    ],
+    [
+      98.1,
+      279.9
+    ],
+    [
+      94.2,
+      252
+    ]
+  ],
+  "sha256": "25808b86061060208acdf655ff31f2529f26803db67c3f3a8e9b229b92d14195",
+  "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Concrete_barrier_20180625.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Concrete_barrier_20180625.jpg/1920px-Concrete_barrier_20180625.jpg"
+}
