@@ -1,4 +1,5 @@
 """CLI startup for the portable Windows release."""
+from contextlib import redirect_stdout
 import ctypes
 from pathlib import Path
 import sys
@@ -16,7 +17,9 @@ def main():
     try:
         if not ((root / "config.local.toml").exists() and
                 (root / "validation/Config/DefaultEngine.ini").exists()):
-            setup_workspace.configure_files({})
+            # Keep machine-readable stdout clean even on the first launch from Tauri.
+            with redirect_stdout(sys.stderr):
+                setup_workspace.configure_files({})
     except OSError as exc:
         print(f"Extract the complete ZIP into a writable folder. {exc}", file=sys.stderr)
         return 1

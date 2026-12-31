@@ -165,8 +165,6 @@ def main():
         with ZipFile(path) as archive:
             archive.extractall(check)
         exe = check / "AssetFactory/asset.exe"
-        for command in (["--version"], ["variants", "--library", "--check"]):
-            subprocess.run([exe, *command], cwd=check, check=True, timeout=60)
         if args.desktop:
             search = subprocess.check_output(
                 [exe, "fab", "find", "rubble", "--type", "mesh", "--format", "fbx"],
@@ -174,6 +172,8 @@ def main():
             result = json.loads(search)
             if not result["index"]["complete"] or not result["matches"]:
                 raise ValueError("No offline mesh catalog in portable build")
+        for command in (["--version"], ["variants", "--library", "--check"]):
+            subprocess.run([exe, *command], cwd=check, check=True, timeout=60)
         digest = sha(path)
         path.replace(DIST / name)
         if args.desktop:
