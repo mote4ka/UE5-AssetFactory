@@ -89,9 +89,18 @@ def extract(archive, dest, *, project=False):
 
 def bundle(folder):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    src = subprocess.check_output(["git", "archive", "--format=zip", revision], cwd=ROOT)
+    # Git for Windows can otherwise rewrite LF to CRLF even in an archive.
+    # A changed API graph digest invalidates the artist's saved GLB selection.
+    src = subprocess.check_output(["git", "-c", "core.autocrlf=false", "archive",
+                                   "--format=zip", revision], cwd=ROOT)
     with ZipFile(BytesIO(src)) as archive:
         extract(archive, folder, project=True)
+
+    for graph in ("hy3d_20.api.json", "sdxl.api.json"):
+        expected = subprocess.check_output(["git", "cat-file", "blob",
+                                            f"{revision}:workflows/{graph}"], cwd=ROOT)
+        if (folder / "workflows" / graph).read_bytes() != expected:
+            raise ValueError(f"Workflow changed during packaging: {graph}")
 
     lock = tomllib.loads((folder / "uv.lock").read_text("utf-8"))
     version = tomllib.loads((folder / "pyproject.toml").read_text("utf-8"))["project"]["version"]
