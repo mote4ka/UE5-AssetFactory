@@ -12,6 +12,20 @@ SDXL generates a reference image from text. Hunyuan3D reconstructs the shape fro
 
 **Detailed guides in Russian** · [Installation](docs/INSTALL.md) · [Agent instructions](AGENTS.md) · [CLI reference](docs/CLI.md) · [Asset handoff](docs/HANDOFF.md)
 
+## Windows x64 download
+
+[Download the portable release](https://github.com/mote4ka/UE5-AssetFactory/releases/latest). Extract the entire `AssetFactory-*-windows-x64.zip` to a short, writable path. Open PowerShell in the extracted `AssetFactory` folder or double-click `asset.exe` to check the five bundled recipes.
+
+```powershell
+.\asset.exe --version
+.\asset.exe variants --library --check
+.\asset.exe --help
+```
+
+Look for `OK recipes`. The first recipe check creates missing settings from templates. Edit `config.local.toml` for the tools you use. The ZIP includes the CLI, Python, NumPy and Pillow. Install Blender for mesh export, ComfyUI and weights for generation, and UE5 for editor import separately.
+
+Skip the Git and uv setup below if using the portable release. Replace `uv run --offline --frozen asset` with `.\asset.exe`. For Python utilities, replace `uv run --frozen python` or `uv run --offline --frozen python` with `.\python\python.exe`. Developer tests use the source checkout.
+
 ## Quick start
 
 Turn a photo into a **180 × 45 × 65 cm concrete road barrier** with surface pores, rust streaks below the lifting loops and a weathered `Б-17` stencil. Inspect it at eye level in UE5. Import `concrete_block_01` first in a fresh project. The other four props use its textures as defaults when creating their shared master material.
@@ -24,7 +38,7 @@ Turn a photo into a **180 × 45 × 65 cm concrete road barrier** with surface po
 
 ### First-time setup
 
-**1. Install the tools.** On Windows x64, install [Git](https://git-scm.com/download/win), [uv](https://docs.astral.sh/uv/getting-started/installation/), an NVIDIA driver, [Blender with Cycles](https://www.blender.org/download/) and Unreal Engine 5. Extract [ComfyUI Portable for NVIDIA x64](https://github.com/Comfy-Org/ComfyUI/releases).
+**1. Set up a source checkout.** On Windows x64, install [Git](https://git-scm.com/download/win), [uv](https://docs.astral.sh/uv/getting-started/installation/), an NVIDIA driver, [Blender with Cycles](https://www.blender.org/download/) and Unreal Engine 5. Extract [ComfyUI Portable for NVIDIA x64](https://github.com/Comfy-Org/ComfyUI/releases).
 
 The tested workstation used an RTX 3060 with 12 GB of VRAM, 32 GB of RAM, Blender 5.3.1 and UE 5.8.4. With 12 GB of VRAM, run one GPU job at a time.
 

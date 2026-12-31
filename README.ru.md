@@ -10,6 +10,20 @@ SDXL создаёт референс по тексту, Hunyuan3D восстан
 
 [Быстрый старт](#быстрый-старт) · [Генерация по тексту](#входы-остальных-предметов) · [Материалы](#фотореалистичный-материал) · [Варианты и декали](#вариативные-материалы-и-декали-при-генерации) · [Слои Fab](#многослойный-бетон-из-fab) · [Установка](docs/INSTALL.md) · [Агентам](AGENTS.md) · [Все команды](docs/CLI.md) · [Передача ассетов](docs/HANDOFF.md)
 
+## Скачать для Windows x64
+
+[Скачайте переносную сборку](https://github.com/mote4ka/UE5-AssetFactory/releases/latest). Полностью распакуйте `AssetFactory-*-windows-x64.zip` в доступную для записи папку с коротким путём. Откройте PowerShell в распакованной папке `AssetFactory` или запустите `asset.exe` двойным щелчком для проверки пяти штатных рецептов.
+
+```powershell
+.\asset.exe --version
+.\asset.exe variants --library --check
+.\asset.exe --help
+```
+
+Ожидаемый результат — `OK recipes`. Первая проверка создаст недостающие настройки из шаблонов. Укажите пути к нужным инструментам в `config.local.toml`. CLI, Python, NumPy и Pillow входят в ZIP. Отдельно установите Blender для экспорта, ComfyUI с весами для генерации и UE5 для импорта в редактор.
+
+В переносной версии пропустите установку Git и uv. В примерах ниже заменяйте `uv run --offline --frozen asset` на `.\asset.exe`, а `uv run --frozen python` и `uv run --offline --frozen python` на `.\python\python.exe`. Для тестов разработки используйте исходники.
+
 ## Быстрый старт
 
 Соберём по фотографии **бетонный блок 180 × 45 × 65 см** с порами, ржавыми потёками под петлями и трафаретом «Б-17». Проверим результат с высоты глаз в UE5. Для первого импорта выбран `concrete_block_01`. Его текстуры нужны при создании общего мастер-материала остальных четырёх предметов.
@@ -22,7 +36,7 @@ SDXL создаёт референс по тексту, Hunyuan3D восстан
 
 ### Первый запуск на новой машине
 
-**1. Подготовьте инструменты.** На Windows x64 установите [Git](https://git-scm.com/download/win), [uv](https://docs.astral.sh/uv/getting-started/installation/), драйвер NVIDIA, [Blender с Cycles](https://www.blender.org/download/) и Unreal Engine 5. Распакуйте [ComfyUI Portable для NVIDIA x64](https://github.com/Comfy-Org/ComfyUI/releases).
+**1. Настройте сборку из исходников.** На Windows x64 установите [Git](https://git-scm.com/download/win), [uv](https://docs.astral.sh/uv/getting-started/installation/), драйвер NVIDIA, [Blender с Cycles](https://www.blender.org/download/) и Unreal Engine 5. Распакуйте [ComfyUI Portable для NVIDIA x64](https://github.com/Comfy-Org/ComfyUI/releases).
 
 Проверенная конфигурация — RTX 3060 12 ГБ, 32 ГБ ОЗУ, Blender 5.3.1 и UE 5.8.4. На 12 ГБ VRAM запускайте по одному заданию.
 

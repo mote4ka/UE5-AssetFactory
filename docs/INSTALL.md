@@ -2,7 +2,38 @@
 
 [Начало](../README.ru.md) · [Что передать коллеге](HANDOFF.md) · [Все команды](CLI.md) · [Проверки агента](AGENTS.md)
 
-AssetFactory работает из корня клона. Консольная команда `asset` читает соседние папки `assets`, `materials`, `workflows`, `blender`, `unreal` и `validation`. Копируйте репозиторий целиком. Команды ниже предназначены для PowerShell. Если какой-либо шаг завершился с ошибкой, сначала разберите её вывод.
+AssetFactory запускается из распакованной сборки или из клона Git. Консольная команда `asset` читает соседние папки `assets`, `materials`, `workflows`, `blender`, `unreal` и `validation`. Сохраняйте структуру папок. Команды ниже предназначены для PowerShell. Если какой-либо шаг завершился с ошибкой, сначала разберите её вывод.
+
+## Переносная сборка Windows x64
+
+1. На странице [GitHub Releases](https://github.com/mote4ka/UE5-AssetFactory/releases/latest) скачайте `AssetFactory-<версия>-windows-x64.zip` и соответствующий файл `.sha256`. В разделе **Source code** лежат исходники без готового `asset.exe`.
+2. Сравните результат `Get-FileHash .\AssetFactory-0.2.0-windows-x64.zip -Algorithm SHA256` с первой строкой файла `.sha256`. Подставьте имя скачанного ZIP. При несовпадении повторите загрузку. Архив и исполняемый файл AssetFactory выпускаются без подписи издателя.
+3. Распакуйте всю папку `AssetFactory`, например в `D:\Tools`. Держите `asset.exe`, каталог `python` и остальные папки вместе. Запускайте программу от обычного пользователя в каталоге, где он может создавать файлы.
+4. Двойной щелчок по `asset.exe` проверяет пять штатных рецептов. То же из PowerShell можно выполнить командой `.\asset.exe variants --library --check`. После `OK recipes` настройте пути в `config.local.toml` по [примеру](../config.example.toml). Существующие настройки сохраняются.
+
+Для пробного экспорта укажите путь к Blender и выполните из папки с `asset.exe` следующие команды.
+
+```powershell
+.\asset.exe build metal_container_01 --until export --resume --variants
+Get-ChildItem assets/metal_container_01/export
+```
+
+В `export` появятся FBX и три PNG. Дополнительные карты и план размещения лежат в каталоге последнего запуска `variants`. Для этого примера достаточно Blender. Генеративные модели и Unreal Engine устанавливайте по мере необходимости.
+
+| Команда из инструкции к исходникам | Эквивалент в распакованной сборке |
+|---|---|
+| `uv run --offline --frozen asset doctor concrete_block_01` | `.\asset.exe doctor concrete_block_01` |
+| `uv run --frozen python -m pipeline.resources --with-hunyuan` | `.\python\python.exe -m pipeline.resources --with-hunyuan` |
+| `uv run --frozen python -m pipeline.reference` | `.\python\python.exe -m pipeline.reference` |
+| `uv run --offline --frozen asset build concrete_block_01 --all --resume` | `.\asset.exe build concrete_block_01 --all --resume` |
+
+В релизе используются CPython 3.13 x64, NumPy и Pillow. Версии и контрольные суммы установочных файлов указаны в `BUILD.txt`. Для проверки рецептов не нужны Git, uv или системный Python. Инструкции ниже по клонированию и `setup_workspace.py` относятся к разработке из исходников.
+
+Для обновления распакуйте релиз отдельно. Перенесите пути инструментов и [утверждённые входы](HANDOFF.md) и соберите результат в новой папке. Оставьте прежнюю копию до проверки результата. Готовые пакеты редактора связаны с локальным состоянием сборки.
+
+### Как собрать ZIP из исходников
+
+На Windows x64 с Git, Python 3.11–3.13 и MinGW-w64 GCC для `x86_64-w64-mingw32` выполните `python windows/build.py` из корня репозитория. [Скрипт](../windows/build.py) берёт файлы из последнего коммита, сверяет SHA-256 встраиваемого Python и двух пакетов из `uv.lock`, компилирует [загрузчик](../windows/launcher.c) и проверяет запуск из заново распакованного архива. Для первого запуска требуется доступ к python.org и files.pythonhosted.org. Загрузки кешируются в `runtime/windows-downloads/`. Результат — ZIP и его SHA-256 в `dist/`.
 
 ## Выберите первый результат
 
@@ -38,7 +69,7 @@ uv --version
 uv python install 3.11
 ```
 
-Выберите короткий путь без синхронизации с облаком. Запуск из архива ZIP на сайте GitHub не даёт рабочей копии Git, которую ожидает помощник установки. В каталоге для проектов выполните команды ниже.
+Выберите короткий путь без синхронизации с облаком. Для помощника установки потребуется клон Git. Встроенный в GitHub архив исходников не содержит истории Git. В каталоге для проектов выполните команды ниже.
 
 ```powershell
 git clone --config core.autocrlf=false --config core.excludesFile=git-excludes.txt https://github.com/mote4ka/UE5-AssetFactory.git
