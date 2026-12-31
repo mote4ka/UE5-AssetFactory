@@ -1,0 +1,27 @@
+{
+  "name": "assetfactory-app",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "node tauri.mjs",
+    "icons": "tauri icon mark.svg --output src-tauri/icons",
+    "predev": "npm run icons",
+    "prebuild": "npm run icons",
+    "tauri:build": "npm run tauri -- build --no-bundle"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.8.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "lucide-react": "^0.544.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "@tauri-apps/cli": "^2.8.0",
+    "vite": "^6.3.5"
+  }
+}

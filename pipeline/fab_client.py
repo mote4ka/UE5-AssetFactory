@@ -12,7 +12,7 @@ API = "https://www.fab.com/p/agents/"
 SITE = "https://www.fab.com/listings/"
 QUIXEL = "o-cbf5bbfdb340d6a839b5520cb31328"
 FORMATS = ("texture-set", "fbx", "glb", "gltf")
-AGENT = "AssetFactory/0.2 (Fab Agent API)"
+AGENT = "AssetFactory/0.3 (Fab Agent API)"
 MAX_JSON = 8 * 1024**2
 
 

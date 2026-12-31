@@ -25,7 +25,7 @@ def normalize(title):
 
 
 @contextmanager
-def database(root):
+def database(root, *, seed=True):
     folder = checked_path(root, DIRECTORY)
     folder.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(checked_path(folder, "catalog.sqlite3"))) as db:
@@ -44,7 +44,14 @@ def database(root):
                 retry REAL DEFAULT 0, failures INTEGER DEFAULT 0, error TEXT
             );
             INSERT OR IGNORE INTO sync(id) VALUES(1);
+            CREATE TABLE IF NOT EXISTS catalog_info (
+                id INTEGER PRIMARY KEY CHECK(id=1), totals TEXT, checked INTEGER, seeded INTEGER
+            );
+            INSERT OR IGNORE INTO catalog_info(id) VALUES(1);
         """)
+        if seed:
+            from pipeline.fab_snapshot import install
+            install(root, db, normalize)
         yield db
 
 
@@ -68,15 +75,29 @@ def next_slot(db, now, interactive=False):
     return max(state(db)["retry"], oldest[0] + 3601 if oldest else 0)
 
 
+def counts(db):
+    return dict(db.execute("SELECT kind, count(*) FROM cards WHERE seen=1 GROUP BY kind"))
+
+
 def status(root, db):
     row = state(db)
     total, seen = db.execute("SELECT count(*), coalesce(sum(seen),0) FROM cards").fetchone()
     done = row["queue"] == "[]"
     retry = next_slot(db, time.time())
+    info = db.execute("SELECT * FROM catalog_info").fetchone()
+    targets = json.loads(info["totals"] or "{}")
+    by_kind = counts(db)
+    if not targets:
+        targets = dict(by_kind)
+    for job in json.loads(row["queue"] or "[]"):
+        targets[job["kind"]] = job["total"]
+    active = running(root)
     return dict(indexed=total, scanned=seen, expected=row["expected"], pages=row["pages"],
-                complete=done and seen == row["expected"], running=running(root),
+                byType=by_kind, expectedByType=targets, checkedAt=info["checked"], seededAt=info["seeded"],
+                missing=max(0, row["expected"] - seen) if row["expected"] is not None else None,
+                complete=done and seen == row["expected"] and targets == by_kind, running=active,
                 paused=bool(row["paused"]), updatedAt=row["updated"],
-                retryAt=int(retry) if not done and retry > time.time() else None,
+                retryAt=int(retry) if (not done or row["error"] or active) and retry > time.time() else None,
                 error=row["error"])
 
 
@@ -146,13 +167,41 @@ def request(db, **params):
         raise
 
 
+def compare(db, *, incremental):
+    """Check all categories in one call. Only new titles normally require page requests."""
+    expected, jobs = plan(request(db))
+    targets = {job["kind"]: job["total"] for job in jobs}
+    with db:
+        queue = jobs
+        if incremental:
+            old = counts(db)
+            queue = []
+            for kind, total in targets.items():
+                known = old.get(kind, 0)
+                if known == total:
+                    continue
+                full = [entry for entry in jobs if entry["kind"] == kind]
+                if known and total > known:
+                    # Head pages sorted newest first. Escalate gaps to a scan of this kind.
+                    queue.append(dict(kind=kind, order="-firstPublishedAt", cursor=None,
+                                      pages=0, total=total, delta=total-known))
+                else:
+                    db.execute("UPDATE cards SET seen=0 WHERE kind=?", (kind,))
+                    queue.extend(full)
+            for removed in old.keys() - targets.keys():
+                db.execute("UPDATE cards SET seen=0 WHERE kind=?", (removed,))
+            if not queue and old != targets:
+                db.execute("DELETE FROM cards WHERE seen=0")
+        db.execute("UPDATE catalog_info SET totals=?, checked=?", (json.dumps(targets), int(time.time())))
+        db.execute("""UPDATE sync SET queue=?, expected=?, failures=0, error=NULL,
+                      pages=CASE WHEN ? THEN 0 ELSE pages END""",
+                   (json.dumps(queue), expected, bool(queue)))
+
+
 def advance(db, row):
     """Commit sanitized titles and the corresponding opaque cursor together."""
     if row["queue"] is None:
-        expected, queue = plan(request(db))
-        with db:
-            db.execute("UPDATE sync SET queue=?, expected=?, failures=0, error=NULL",
-                       (json.dumps(queue), expected))
+        compare(db, incremental=False)
         return
     queue = json.loads(row["queue"])
     job = queue.pop(0)
@@ -166,7 +215,13 @@ def advance(db, row):
         store_cards(db, data, kind, scanned=True)
         job["pages"] += 1
         seen = db.execute("SELECT count(*) FROM cards WHERE kind=? AND seen=1", (kind,)).fetchone()[0]
-        if job["total"] > SPLIT_THRESHOLD and seen == job["total"]:
+        if "delta" in job and (seen > job["total"] or (seen < job["total"] and (
+                not cursor or job["pages"] >= (job["delta"] + PAGE_SIZE - 1) // PAGE_SIZE + 1))):
+            db.execute("UPDATE cards SET seen=0 WHERE kind=?", (kind,))
+            orders = ("title", "-title") if job["total"] > SPLIT_THRESHOLD else ("-firstPublishedAt",)
+            queue.extend(dict(kind=kind, order=order, cursor=None, pages=0, total=job["total"])
+                         for order in orders)
+        elif (job["total"] > SPLIT_THRESHOLD or "delta" in job) and seen == job["total"]:
             queue = [entry for entry in queue if entry["kind"] != kind]
         elif cursor:
             if job["pages"] > job["total"] // PAGE_SIZE + 10:
@@ -176,7 +231,8 @@ def advance(db, row):
         error = None
         if not queue:
             count = db.execute("SELECT count(*) FROM cards WHERE seen=1").fetchone()[0]
-            if count == row["expected"]:
+            totals = db.execute("SELECT totals FROM catalog_info").fetchone()[0]
+            if count == row["expected"] and (not totals or counts(db) == json.loads(totals)):
                 db.execute("DELETE FROM cards WHERE seen=0")
             else:
                 error = "Число уникальных UID отличается от статистики Fab. Запустите fab index --refresh."
@@ -184,12 +240,12 @@ def advance(db, row):
                    (json.dumps(queue), int(time.time()), error))
 
 
-def scan(root, pages=None):
+def scan(root, pages=None, *, check=False):
     with exclusive(checked_path(root, DIRECTORY)), database(root) as db:
         start = state(db)["pages"]
         while True:
             row = state(db)
-            if row["paused"] or row["queue"] == "[]" or (
+            if row["paused"] or (row["queue"] == "[]" and not check) or (
                     pages is not None and row["pages"] - start >= pages):
                 return
             delay = reserve(db, time.time())
@@ -199,7 +255,11 @@ def scan(root, pages=None):
                 time.sleep(min(delay, 5))
                 continue
             try:
-                advance(db, row)
+                if check and row["queue"] == "[]":
+                    compare(db, incremental=True)
+                else:
+                    advance(db, row)
+                check = False
             except (FabError, KeyError, TypeError, AttributeError, ValueError, IndexError) as exc:
                 message = str(exc) if isinstance(exc, FabError) else "Некорректный ответ Fab"
                 with db:
@@ -214,19 +274,19 @@ def scan(root, pages=None):
                 time.sleep(0.75)
 
 
-def spawn(root):
+def spawn(root, check=False):
     python = Path(sys.executable)
     if python.name.lower() == "asset.exe":
         python = root / "python/python.exe"
     flags = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
-    subprocess.Popen([str(python), "-B", "-m", "pipeline.fab_index"], cwd=root,
+    subprocess.Popen([str(python), "-B", "-m", "pipeline.fab_index", *(["--check"] if check else [])], cwd=root,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, **flags)
 
 
-def index(root, *, pages=None, refresh=False, pause=False, inspect=False, automatic=False):
+def index(root, *, pages=None, refresh=False, pause=False, inspect=False, automatic=False, check=False):
     with database(root) as db:
-        if inspect:
+        if inspect or (automatic and os.environ.get("ASSETFACTORY_NO_INDEX") == "1"):
             return status(root, db)
         if pause:
             with db:
@@ -244,11 +304,15 @@ def index(root, *, pages=None, refresh=False, pause=False, inspect=False, automa
         if refresh:
             with exclusive(checked_path(root, DIRECTORY)), db:
                 db.execute("UPDATE cards SET seen=0")
+                db.execute("UPDATE catalog_info SET totals=NULL")
                 db.execute("UPDATE sync SET queue=NULL, expected=NULL, pages=0, error=NULL")
         if not automatic:
             with db:
                 db.execute("UPDATE sync SET paused=0")
         if state(db)["queue"] == "[]":
+            if check or automatic:
+                spawn(root, check=True)
+                return dict(status(root, db), started=True)
             return status(root, db)
         if pages is None:
             spawn(root)
@@ -313,4 +377,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--auto"]:
         autostart(root)
     else:
-        scan(root)
+        scan(root, check=sys.argv[1:] == ["--check"])

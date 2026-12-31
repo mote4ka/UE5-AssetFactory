@@ -1,5 +1,7 @@
 """Build the portable Windows x64 ZIP from committed sources. Run on Windows."""
+import argparse
 import hashlib
+import json
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 import re
@@ -23,7 +25,7 @@ EMBED = (f"https://www.python.org/ftp/python/{PYTHON}/python-{PYTHON}-embed-amd6
 PROJECT_FILE = re.compile(
     r"(?:AGENTS\.md|AssetFactory_UE5_Plan\.md|CHANGELOG\.md|README(?:\.ru)?\.md|"
     r"config\.example\.toml|pyproject\.toml|uv\.lock|setup_workspace\.py|git-excludes\.txt|"
-    r"assets/\w+/(?:manifest|reference)\.json|materials/\w+/source\.json|"
+    r"catalog/megascans\.json\.gz|assets/\w+/(?:manifest|reference)\.json|materials/\w+/source\.json|"
     r"materials/(?:weathering|recipes/\w+)\.json|workflows/[\w.]+\.json|"
     r"validation/(?:AssetValidation\.uproject|Config/DefaultEngine\.example\.ini)|"
     r"(?:pipeline|blender|unreal|tests)/\w+\.(?:py|hlsl|html)|docs/[\w.]+\.(?:md|html)|"
@@ -123,6 +125,9 @@ def bundle(folder):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--desktop", action="store_true", help="Include the prebuilt Tauri release")
+    args = parser.parse_args()
     if sys.platform != "win32" or subprocess.check_output(
             ["gcc", "-dumpmachine"], text=True).strip() != "x86_64-w64-mingw32":
         raise SystemExit("Use Windows with MinGW-w64 x64 GCC on PATH")
@@ -130,7 +135,26 @@ def main():
     with tempfile.TemporaryDirectory(dir=DIST) as tmp:
         folder = Path(tmp) / "AssetFactory"
         version = bundle(folder)
-        name = f"AssetFactory-{version}-windows-x64.zip"
+        if args.desktop:
+            binary = ROOT / "app/src-tauri/target/release/assetfactory-app.exe"
+            if not binary.is_file() or not (folder / "catalog/megascans.json.gz").is_file():
+                raise ValueError("Build the app and commit the title snapshot first")
+            cfg = json.loads((ROOT / "app/src-tauri/tauri.conf.json").read_text("utf-8"))
+            if cfg["version"] != version:
+                raise ValueError("Desktop and CLI versions do not match")
+            exe_data = binary.read_bytes().lower()
+            for prefix in (":/users/", ":\\users\\"):
+                if any(prefix.encode(fmt) in exe_data for fmt in ("ascii", "utf-16le")):
+                    raise ValueError("Desktop binary includes a user path. Rebuild with npm run tauri:build")
+            shutil.copyfile(binary, folder / "AssetFactory.exe")
+            notices = folder / "licenses"
+            notices.mkdir()
+            for package in ("react", "react-dom", "scheduler", "lucide-react", "@tauri-apps/api"):
+                license_file = "LICENSE-MIT" if package.startswith("@tauri") else "LICENSE"
+                source = ROOT / "app/node_modules" / package / license_file
+                shutil.copyfile(source, notices / (package.replace("/", "-") + ".txt"))
+        suffix = "" if args.desktop else "-cli"
+        name = f"AssetFactory-{version}{suffix}-windows-x64.zip"
         path = Path(tmp) / name
         with ZipFile(path, "x", ZIP_DEFLATED, compresslevel=6) as archive:
             for file in sorted(folder.rglob("*")):
@@ -141,10 +165,20 @@ def main():
         with ZipFile(path) as archive:
             archive.extractall(check)
         exe = check / "AssetFactory/asset.exe"
-        for args in (["--version"], ["variants", "--library", "--check"]):
-            subprocess.run([exe, *args], cwd=check, check=True, timeout=60)
+        for command in (["--version"], ["variants", "--library", "--check"]):
+            subprocess.run([exe, *command], cwd=check, check=True, timeout=60)
+        if args.desktop:
+            search = subprocess.check_output(
+                [exe, "fab", "find", "rubble", "--type", "mesh", "--format", "fbx"],
+                cwd=check, timeout=60)
+            result = json.loads(search)
+            if not result["index"]["complete"] or not result["matches"]:
+                raise ValueError("No offline mesh catalog in portable build")
         digest = sha(path)
         path.replace(DIST / name)
+        if args.desktop:
+            # This copy discovers the working checkout one directory above dist/.
+            shutil.copyfile(folder / "AssetFactory.exe", DIST / "AssetFactory.exe")
         (DIST / (name + ".sha256")).write_text(f"{digest}  {name}\n", encoding="ascii", newline="\n")
         print(name, digest)
 

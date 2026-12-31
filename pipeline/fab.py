@@ -32,12 +32,14 @@ def add_commands(parent):
     index = command("index", "Начать или продолжить фоновый обход названий Megascans")
     mode = index.add_mutually_exclusive_group()
     mode.add_argument("--status", action="store_true", help="Показать прогресс без запросов к Fab")
+    mode.add_argument("--check", action="store_true", help="Сверить количество и дополнить изменившиеся категории")
+    mode.add_argument("--auto", action="store_true", help="Проверка при старте с учётом паузы и ASSETFACTORY_NO_INDEX")
     mode.add_argument("--pause", action="store_true", help="Остановить после текущей страницы")
     mode.add_argument("--refresh", action="store_true", help="Заново обойти каталог в фоне")
     mode.add_argument("--pages", type=positive, help="Получить до N страниц синхронно")
     find = command("find", "Искать по названиям в локальном индексе Megascans")
     find.add_argument("query")
-    find.add_argument("--type", choices=("material", "decal", "3d-model", "brush"))
+    find.add_argument("--type", choices=("material", "decal", "3d-model", "mesh", "brush"))
     find.add_argument("--format", choices=FORMATS)
     find.add_argument("--free", action="store_true")
     find.add_argument("--count", type=positive, default=5, help="От 1 до 100")
@@ -118,8 +120,9 @@ def run(args, root):
         from pipeline import fab_index
         if cmd == "index":
             return fab_index.index(root, inspect=args.status, refresh=args.refresh,
-                                   pause=args.pause, pages=args.pages)
-        return fab_index.find(root, args.query, kind=args.type, fmt=args.format, free=args.free,
+                                   pause=args.pause, pages=args.pages, check=args.check, automatic=args.auto)
+        kind = "3d-model" if args.type == "mesh" else args.type
+        return fab_index.find(root, args.query, kind=kind, fmt=args.format, free=args.free,
                               count=args.count, offset=args.offset, fetch=args.fetch)
     if cmd == "library":
         return library.library(root)

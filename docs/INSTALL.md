@@ -7,11 +7,12 @@ AssetFactory запускается из распакованной сборки
 ## Переносная сборка Windows x64
 
 1. На странице [GitHub Releases](https://github.com/mote4ka/UE5-AssetFactory/releases/latest) скачайте `AssetFactory-<версия>-windows-x64.zip` и соответствующий файл `.sha256`. В разделе **Source code** лежат исходники без готового `asset.exe`.
-2. Сравните результат `Get-FileHash .\AssetFactory-0.2.0-windows-x64.zip -Algorithm SHA256` с первой строкой файла `.sha256`. Подставьте имя скачанного ZIP. При несовпадении повторите загрузку. Архив и исполняемый файл AssetFactory выпускаются без подписи издателя.
+2. Сравните результат `Get-FileHash .\AssetFactory-0.3.0-windows-x64.zip -Algorithm SHA256` с первой строкой файла `.sha256`. Подставьте имя скачанного ZIP. При несовпадении повторите загрузку. Архив и исполняемый файл AssetFactory выпускаются без подписи издателя.
 3. Распакуйте всю папку `AssetFactory`, например в `D:\Tools`. Держите `asset.exe`, каталог `python` и остальные папки вместе. Запускайте программу от обычного пользователя в каталоге, где он может создавать файлы.
-4. Двойной щелчок по `asset.exe` проверяет пять штатных рецептов. То же из PowerShell можно выполнить командой `.\asset.exe variants --library --check`. После `OK recipes` настройте пути в `config.local.toml` по [примеру](../config.example.toml). Существующие настройки сохраняются.
+4. Для графического интерфейса откройте [AssetFactory.exe](DESKTOP.md). Нужен WebView2 Runtime. В разделе «Пути к программам» можно открыть настройки проекта.
+5. Двойной щелчок по `asset.exe` проверяет пять штатных рецептов. То же из PowerShell можно выполнить командой `.\asset.exe variants --library --check`. После `OK recipes` настройте пути в `config.local.toml` по [примеру](../config.example.toml). Существующие настройки сохраняются.
 
-В сборках с [индексом Megascans](FAB.md#локальный-индекс-megascans) запуск `asset.exe` без аргументов также начинает фоновую загрузку названий Quixel. Для отключения перед запуском задайте `$env:ASSETFACTORY_NO_INDEX = "1"`. Если нужно только проверить рецепты, используйте `.\asset.exe variants --library --check`. Публичный релиз 0.2.0 индекса не содержит. Локальный preview-архив и сборка из текущих исходников содержат эту функцию.
+Начиная с 0.3.0 [индекс Megascans](FAB.md#локальный-индекс-megascans) входит в ZIP. Запуск приложения или `asset.exe` без аргументов сверяет количество названий Quixel в фоне. Для отключения перед запуском задайте `$env:ASSETFACTORY_NO_INDEX = "1"`. Для проверки рецептов без сети используйте `.\asset.exe variants --library --check`.
 
 Для пробного экспорта укажите путь к Blender и выполните из папки с `asset.exe` следующие команды.
 
@@ -35,7 +36,7 @@ Get-ChildItem assets/metal_container_01/export
 
 ### Как собрать ZIP из исходников
 
-На Windows x64 с Git, Python 3.11–3.13 и MinGW-w64 GCC для `x86_64-w64-mingw32` выполните `python windows/build.py` из корня репозитория. [Скрипт](../windows/build.py) берёт файлы из последнего коммита, сверяет SHA-256 встраиваемого Python и двух пакетов из `uv.lock`, компилирует [загрузчик](../windows/launcher.c) и проверяет запуск из заново распакованного архива. Для первого запуска требуется доступ к python.org и files.pythonhosted.org. Загрузки кешируются в `runtime/windows-downloads/`. Результат — ZIP и его SHA-256 в `dist/`.
+На Windows x64 с Git, Python 3.11–3.13 и MinGW-w64 GCC для `x86_64-w64-mingw32` для архива CLI выполните `python windows/build.py` из корня репозитория. Для полной версии с интерфейсом сначала [соберите приложение](DESKTOP.md#из-исходников) и используйте `python windows/build.py --desktop`. [Скрипт](../windows/build.py) берёт файлы из последнего коммита, сверяет SHA-256 встраиваемого Python и двух пакетов из `uv.lock`, компилирует [загрузчик](../windows/launcher.c) и проверяет запуск из заново распакованного архива. Для первого запуска требуется доступ к python.org и files.pythonhosted.org. Загрузки кешируются в `runtime/windows-downloads/`. Результат — ZIP и его SHA-256 в `dist/`.
 
 ## Выберите первый результат
 

@@ -1,6 +1,6 @@
 [project]
 name = "baf"
-version = "0.2.0"
+version = "0.3.0"
 description = "AssetFactory for UE5: local asset builds, PBR layers, Fab imports and validation"
 requires-python = ">=3.11,<3.14"
 dependencies = ["pillow>=11.2,<13", "numpy>=2.2,<3"]

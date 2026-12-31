@@ -247,3 +247,127 @@ def test_offline_outage_preserves_cursor(tmp_path, monkeypatch):
     clock[0] += 61
     assert idx.index(tmp_path, pages=1)["complete"]
     assert calls[-2] == calls[-1]
+
+
+def test_mesh_snapshot_installs_offline_and_keeps_user_pause(tmp_path, monkeypatch):
+    from pipeline import fab_snapshot
+    import gzip
+    import shutil
+    model = listing(1, "Rubble Pack", "3d-model", "fbx")
+    calls = responses(monkeypatch, counts(**{"3d-model": 1, "material": 1}),
+                      page(model), page(listing(2)))
+    invoke(tmp_path, "index", "--pages", "2")
+    meta = fab_snapshot.export(tmp_path)
+    assert meta["cards"] == 2
+    path = tmp_path / fab_snapshot.SNAPSHOT
+    payload = gzip.decompress(path.read_bytes())
+    for forbidden in (b"thumbnail", b"never-store", b"http", b"cursor", b"requests", b"pause"):
+        assert forbidden not in payload
+    fresh = tmp_path / "clean"
+    (fresh / "catalog").mkdir(parents=True)
+    shutil.copyfile(path, fresh / fab_snapshot.SNAPSHOT)
+    result = invoke(fresh, "find", "rub", "--type", "mesh", "--format", "fbx")
+    assert result["results"][0]["uid"] == model["uid"]
+    assert result["index"]["byType"] == {"3d-model": 1, "material": 1}
+    assert result["index"]["seededAt"] and result["index"]["complete"]
+    assert invoke(fresh, "find", "rub", "--type", "material")["matches"] == 0
+    assert invoke(fresh, "index", "--pause")["paused"]
+    monkeypatch.setattr(idx, "spawn", lambda *a, **k: pytest.fail("worker started"))
+    assert invoke(fresh, "index", "--auto")["paused"]
+    assert len(calls) == 3
+
+
+def test_incremental_only_changed_types_and_no_duplicate_uid(tmp_path, monkeypatch):
+    model = listing(2, "Rock", "3d-model", "fbx")
+    new = listing(3, "Rock Large", "3d-model", "fbx")
+    same = counts(**{"material": 1, "3d-model": 1})
+    calls = responses(monkeypatch, same, page(listing(1)), page(model), same,
+                      counts(**{"material": 1, "3d-model": 2}),
+                      page(new, model, more="ignore"))
+    idx.index(tmp_path, pages=2)
+    idx.scan(tmp_path, pages=2, check=True)
+    assert len(calls) == 4 and calls[-1]["count"] == ["0"]
+    idx.scan(tmp_path, pages=2, check=True)
+    assert len(calls) == 6 and calls[-1]["listing_types"] == ["3d-model"]
+    assert calls[-1]["sort_by"] == ["-firstPublishedAt"]
+    result = invoke(tmp_path, "find", "rock", "--type", "mesh")
+    assert result["matches"] == 2 and result["index"]["missing"] == 0
+    assert result["index"]["checkedAt"] and result["index"]["complete"]
+
+
+def test_shrink_refreshes_only_one_kind_and_preserves_old_until_verified(tmp_path, monkeypatch):
+    calls = responses(monkeypatch, counts(material=2, decal=1),
+                      page(listing(1, "Old"), listing(2)), page(listing(3, "Rust", "decal")),
+                      counts(material=1, decal=1), page(listing(2)))
+    idx.index(tmp_path, pages=2)
+    with idx.database(tmp_path) as db:
+        idx.compare(db, incremental=True)
+    assert invoke(tmp_path, "find", "old")["matches"] == 1
+    assert idx.index(tmp_path, pages=1)["complete"]
+    assert not invoke(tmp_path, "find", "old")["matches"]
+    assert calls[-1]["listing_types"] == ["material"]
+
+
+def test_no_snapshot_from_incomplete_scan_and_corrupt_file_fallback(tmp_path, monkeypatch):
+    from pipeline import fab_snapshot
+    (tmp_path / "catalog").mkdir()
+    (tmp_path / fab_snapshot.SNAPSHOT).write_bytes(b"broken")
+    responses(monkeypatch, counts(material=2), page(listing(1), more="later"))
+    assert not idx.index(tmp_path, inspect=True)["complete"]
+    assert idx.index(tmp_path, pages=1)["missing"] == 1
+    with pytest.raises(api.FabError):
+        fab_snapshot.export(tmp_path)
+
+
+def test_fab_auto_obeys_network_opt_out_and_manual_check(tmp_path, monkeypatch):
+    responses(monkeypatch, counts(material=1), page(listing(1)))
+    invoke(tmp_path, "index", "--pages", "1")
+    starts = []
+    monkeypatch.setattr(idx, "spawn", lambda root, check=False: starts.append(check))
+    monkeypatch.setenv("ASSETFACTORY_NO_INDEX", "1")
+    assert invoke(tmp_path, "index", "--auto")["complete"] and not starts
+    assert invoke(tmp_path, "index", "--check")["started"] and starts == [True]
+
+
+def test_snapshot_cannot_cancel_explicit_refresh(tmp_path, monkeypatch):
+    from pipeline import fab_snapshot
+    calls = responses(monkeypatch, counts(material=1), page(listing(1, "Old")),
+                      counts(material=1), page(listing(2, "New")))
+    idx.index(tmp_path, pages=1)
+    fab_snapshot.export(tmp_path)
+    monkeypatch.setattr(idx, "spawn", lambda root: None)
+    idx.index(tmp_path, refresh=True)
+    assert not idx.index(tmp_path, inspect=True)["complete"]
+    assert idx.index(tmp_path, pages=1)["complete"]
+    assert idx.find(tmp_path, "new")["matches"] == 1
+    assert idx.find(tmp_path, "old")["matches"] == 0
+    assert len(calls) == 4
+
+
+def test_catalog_gap_falls_back_to_one_category(tmp_path, monkeypatch):
+    first = listing(1, "Original")
+    calls = responses(monkeypatch, counts(material=1, decal=1), page(first),
+                      page(listing(2, "Rust", "decal")), counts(material=2, decal=1),
+                      page(first), page(first, listing(3, "Missing")))
+    idx.index(tmp_path, pages=2)
+    idx.scan(tmp_path, pages=2, check=True)
+    assert idx.index(tmp_path, inspect=True)["complete"]
+    assert invoke(tmp_path, "find", "missing")["matches"] == 1
+    assert [c["listing_types"] for c in calls[-2:]] == [["material"], ["material"]]
+
+
+def test_bundled_snapshot_offline_mesh_search(tmp_path, monkeypatch):
+    from pathlib import Path
+    from pipeline import fab_snapshot
+    import shutil
+    calls = responses(monkeypatch)
+    src = Path(__file__).resolve().parents[1] / fab_snapshot.SNAPSHOT
+    dest = tmp_path / fab_snapshot.SNAPSHOT
+    dest.parent.mkdir()
+    shutil.copyfile(src, dest)
+    data = invoke(tmp_path, "find", "rubble", "--type", "mesh", "--format", "fbx")
+    status = data["index"]
+    assert status["complete"] and status["seededAt"] and not status["pages"]
+    assert status["byType"]["3d-model"] > 9000 and data["matches"]
+    assert all(r["type"] == "3d-model" and "fbx" in r["formats"] for r in data["results"])
+    assert not calls and not (tmp_path / "runtime/fab/previews").exists()

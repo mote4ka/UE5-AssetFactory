@@ -12,7 +12,9 @@ SDXL создаёт референс по тексту, Hunyuan3D восстан
 
 ## Скачать для Windows x64
 
-[Скачайте переносную сборку](https://github.com/mote4ka/UE5-AssetFactory/releases/latest). Полностью распакуйте `AssetFactory-*-windows-x64.zip` в доступную для записи папку с коротким путём. Откройте PowerShell в распакованной папке `AssetFactory` или запустите `asset.exe` двойным щелчком для проверки пяти штатных рецептов.
+[Скачайте переносную сборку](https://github.com/mote4ka/UE5-AssetFactory/releases/latest). Полностью распакуйте `AssetFactory-*-windows-x64.zip` в доступную для записи папку с коротким путём. Запустите **AssetFactory.exe**. В [приложении для Windows](docs/DESKTOP.md) можно выбрать предмет, сверить габариты, посмотреть кадры UE5, проверить рецепт, настроить число вариантов и seed, запустить экспорт или импорт. В разделе «Megascans → Меши» доступен поиск по названию с загрузкой превью выбранной модели. Для окна требуется WebView2.
+
+Откройте PowerShell в распакованной папке `AssetFactory` или запустите `asset.exe` двойным щелчком для проверки пяти штатных рецептов.
 
 ```powershell
 .\asset.exe --version
@@ -226,10 +228,11 @@ uv run --offline --frozen asset validate tire_01
 
 ### Поиск Megascans по названию
 
-В текущих исходниках после установки и при запуске переносной сборки без аргументов начинается фоновая индексация общедоступных названий Quixel. Публичный архив 0.2.0 выпущен до этой функции, а локальная сборка из текущих исходников включает её. Для отключения автозапуска используйте `setup_workspace.py --no-index` или переменную `ASSETFACTORY_NO_INDEX=1`. Для продолжения в существующем клоне выполните `uv run --offline --frozen asset fab index`.
+В версии 0.3.0 есть снимок 23 207 публичных карточек Quixel, включая 9 412 мешей. При первом обращении он распаковывается в локальную базу SQLite без сети. После установки, при запуске приложения и при двойном щелчке по `asset.exe` программа сверяет число записей по типам и ищет новые публикации. Полный обход нужен при переименованиях и заменах с тем же общим числом записей. Для отключения автозапуска используйте `setup_workspace.py --no-index` или переменную `ASSETFACTORY_NO_INDEX=1`.
 
 ```powershell
 uv run --offline --frozen asset fab index --status
+uv run --offline --frozen asset fab find "rubble" --type mesh --format fbx
 uv run --offline --frozen asset fab find "rust leak" --type decal
 uv run --offline --frozen asset fab find "damaged concrete" --type material --format texture-set
 ```

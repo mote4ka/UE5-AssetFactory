@@ -19,11 +19,11 @@ def test_runtime_pins():
 
 
 def test_release_inputs(tmp_path):
-    required = ("windows/portable.py", "windows/launcher.c", "setup_workspace.py",
+    required = ("catalog/megascans.json.gz", "pipeline/fab_snapshot.py", "windows/portable.py", "windows/launcher.c", "setup_workspace.py",
                 "validation/Config/DefaultEngine.example.ini", "assets/tire_01/manifest.json",
                 "materials/recipes/container.json", "unreal/variants.hlsl", "pipeline/cli.py",
                 "workflows/hy3d_20.api.json", "pipeline/variant_review.html", "pipeline/fab_index.py")
-    local = ("config.local.toml", "validation/Config/DefaultEngine.ini",
+    local = ("catalog/private.json.gz", "config.local.toml", "validation/Config/DefaultEngine.ini",
              "validation/Content/foo.uasset", "assets/tire_01/reports/p1/result.json",
              "assets/tire_01/generated/selected.json", "materials/a/maps/input.png",
              ".local/weights.safetensors", "runtime/test.json", "runtime/fab/megascans/catalog.sqlite3",

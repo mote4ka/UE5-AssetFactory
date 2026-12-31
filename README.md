@@ -14,7 +14,9 @@ SDXL generates a reference image from text. Hunyuan3D reconstructs the shape fro
 
 ## Windows x64 download
 
-[Download the portable release](https://github.com/mote4ka/UE5-AssetFactory/releases/latest). Extract the entire `AssetFactory-*-windows-x64.zip` to a short, writable path. Open PowerShell in the extracted `AssetFactory` folder or double-click `asset.exe` to check the five bundled recipes.
+[Download the portable release](https://github.com/mote4ka/UE5-AssetFactory/releases/latest). Extract the entire `AssetFactory-*-windows-x64.zip` to a short, writable path. Start **AssetFactory.exe** for the [Windows desktop app](docs/DESKTOP.md) (Russian interface, WebView2). Select a prop, inspect its dimensions or saved Unreal views, check a recipe, build FBX and textures, or launch UE5 import. Select **Megascans → Меши** to search meshes by title and preview one candidate on demand.
+
+Open PowerShell in the extracted `AssetFactory` folder or double-click `asset.exe` to check the five bundled recipes.
 
 ```powershell
 .\asset.exe --version
@@ -228,10 +230,11 @@ uv run --offline --frozen asset validate tire_01
 
 ### Find Megascans by name
 
-The current source version starts a background index of public Quixel titles after setup and on a portable launch without arguments. The public 0.2.0 archive predates this feature. The locally built preview described below includes it. Use `setup_workspace.py --no-index` or set `ASSETFACTORY_NO_INDEX=1` to skip automatic indexing. To start or resume in an existing checkout, run `uv run --offline --frozen asset fab index`.
+Version 0.3.0 ships a compressed catalog of 23,207 public Quixel records, including 9,412 3D models. The first local search imports the snapshot into SQLite without a network request. Setup, desktop startup and a double-click on `asset.exe` check category counts in the background. New listings are fetched newest first. A full refresh catches replacements or edits that leave counts unchanged. Use `setup_workspace.py --no-index` or set `ASSETFACTORY_NO_INDEX=1` to skip automatic synchronization.
 
 ```powershell
 uv run --offline --frozen asset fab index --status
+uv run --offline --frozen asset fab find "rubble" --type mesh --format fbx
 uv run --offline --frozen asset fab find "rust leak" --type decal
 uv run --offline --frozen asset fab find "damaged concrete" --type material --format texture-set
 ```
