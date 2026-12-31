@@ -95,15 +95,16 @@ def populate():
             # Keep the original P2 actors out of both shots, including after reload.
             original.set_actor_location(V(0,-9000,-2000),False,True)
         noise = wm.texture(OUT,plan["noise"],"Noise")
-    parent = None
+    parents = {}
     for row in plan["groups"]:
         textures = {k:wm.texture(OUT,d,k) for k,d in row["maps"].items()}
         if not VARIANTS:
             textures["Noise"] = noise
-        if parent is None:
-            parent = wm.master(textures,plan["channels"],variants=VARIANTS)
+        layout = tuple(k for k in wm.PBR if k in textures)
+        if layout not in parents:
+            parents[layout] = wm.master(textures,plan["channels"],variants=VARIANTS)
             state["bin_textures"] = textures
-        mat = wm.instance(row,parent,textures)
+        mat = wm.instance(row,parents[layout],textures)
         mesh = wm.assets.load_asset(row["mesh"])
         if not mesh or mesh.get_material(0)!=wm.assets.load_asset(row["mi"]):
             raise RuntimeError(f"Unexpected base MI on {row['mesh']}")
@@ -132,6 +133,13 @@ def reopen():
         mesh = wm.assets.load_asset(row["mesh"])
         base = wm.assets.load_asset(row["mi"])
         mat = wm.assets.load_asset(wm.FOLDER+"/MI_"+row["id"])
+        if VARIANTS:
+            for tag,info in row["maps"].items():
+                tex = wm.edit.get_material_instance_texture_parameter_value(mat,"P4_"+tag)
+                if (not tex or tex.get_name()!=Path(info["file"]).stem
+                        or tex.get_editor_property("srgb")!=(tag in wm.COLOR_MAPS)):
+                    raise RuntimeError(f"Incorrect saved texture for {row['id']}/{tag}")
+            report.setdefault("verified_maps",{})[row["id"]] = list(row["maps"])
         for copy in row["copies"]:
             actor = scene[copy["name"]]
             comp = actor.get_component_by_class(ue.StaticMeshComponent)

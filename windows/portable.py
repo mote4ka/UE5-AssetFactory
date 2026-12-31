@@ -28,6 +28,9 @@ def main():
     print("Checking the five bundled recipes...")
     sys.argv[1:] = ["variants", "--library", "--check"]
     result = cli.main()
+    if result == 0:
+        from pipeline.fab_index import autostart
+        autostart(root)
     print(f"\nOpen PowerShell in {root}")
     print(r"Run .\asset.exe --help for commands. Edit config.local.toml before building.")
     print("See README.md (English) or README.ru.md (Русский).")

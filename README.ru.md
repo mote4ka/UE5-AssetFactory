@@ -224,6 +224,18 @@ uv run --offline --frozen asset build tire_01 --all --resume
 uv run --offline --frozen asset validate tire_01
 ```
 
+### Поиск Megascans по названию
+
+В текущих исходниках после установки и при запуске переносной сборки без аргументов начинается фоновая индексация общедоступных названий Quixel. Публичный архив 0.2.0 выпущен до этой функции, а локальная сборка из текущих исходников включает её. Для отключения автозапуска используйте `setup_workspace.py --no-index` или переменную `ASSETFACTORY_NO_INDEX=1`. Для продолжения в существующем клоне выполните `uv run --offline --frozen asset fab index`.
+
+```powershell
+uv run --offline --frozen asset fab index --status
+uv run --offline --frozen asset fab find "rust leak" --type decal
+uv run --offline --frozen asset fab find "damaged concrete" --type material --format texture-set
+```
+
+Искать по уже полученным названиям можно без интернета. Если совпадений мало, добавьте `--fetch` для одного запроса к Fab. Агент выбирает UID, проверяет `asset fab info UID`, выполняет `asset fab preview UID` и осматривает один PNG. Изображений в индексе нет. [Управление и пример](docs/FAB.md#локальный-индекс-megascans)
+
 ### Многослойный бетон из Fab
 
 Для [варианта блока Fab](assets/concrete_block_fab/manifest.json) восстановите выбранную форму и три комплекта Quixel по [инструкции](docs/FAB.md#повторить-сборку). В `surface.fab_layers` на основу Concrete Damaged накладываются трещины Mossy Cracked Concrete и мох Moss Patch у основания. Маска трещин использует Displacement, край мха — Opacity.
@@ -298,7 +310,7 @@ uv run --offline --frozen python -m pytest -q tests/p2_scenarios.py
 
 Для замены подтверждённой формы добавьте к `asset select` флаг `--replace`. Прежняя запись сохранится в `generated/history/`. При потере ответа ComfyUI проверьте очередь и историю по ID задания из `generated/*.json`. До уточнения статуса повторная отправка блокируется.
 
-Флаг `--offline` относится к зависимостям uv. Загрузчики данных и каталог Fab обращаются к сети. Для передачи закреплённого GLB сохраните окончания строк LF у графов.
+Флаг `--offline` относится к зависимостям uv. Загрузчики данных и онлайн-поиск Fab обращаются к сети. Поиск по локальному индексу работает офлайн. Для передачи закреплённого GLB сохраните окончания строк LF у графов.
 
 ## Калибровка и тестовый блок без весов
 

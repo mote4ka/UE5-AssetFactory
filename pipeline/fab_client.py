@@ -20,6 +20,17 @@ class FabError(RuntimeError):
     """Safe for stderr. Never include a response body, a signed URL or a credential."""
 
 
+class TemporaryFabError(FabError):
+    """Network interruption or a transient service error."""
+
+
+class RateLimited(FabError):
+    def __init__(self, seconds=0):
+        self.seconds = seconds
+        wait = f" через {seconds} с" if seconds else " позже"
+        super().__init__(f"HTTP 429. Лимит запросов, повторите{wait}")
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -58,8 +69,7 @@ def request_json(url, *, authorization=None, data=None):
                 if isinstance(error, dict) and error.get("code") == "endpoint_disabled":
                     raise FabError("Fab временно отключил эту функцию.") from None
         if code == 429:
-            wait = f" через {int(delay)} с" if re.fullmatch(r"[0-9]{1,6}", delay) else " позже"
-            raise FabError(f"HTTP 429. Лимит запросов, повторите{wait}") from None
+            raise RateLimited(int(delay) if re.fullmatch(r"[0-9]{1,9}", delay) else 0) from None
         hint = {
             400: "Проверьте параметры запроса.",
             401: "Сеанс недействителен. Выполните asset fab login заново.",
@@ -68,9 +78,10 @@ def request_json(url, *, authorization=None, data=None):
         }.get(code, "Запрос отклонён.")
         if data is not None:
             hint = "Epic не подтвердил вход. Проверьте клиент, адрес возврата и разрешения."
-        raise FabError(f"HTTP {code}. {hint}") from None
+        error = TemporaryFabError if 500 <= code < 600 and data is None else FabError
+        raise error(f"HTTP {code}. {hint}") from None
     except (OSError, ValueError, http.client.HTTPException):
-        raise FabError("Не удалось получить JSON от Fab/Epic. Проверьте сеть и параметры.") from None
+        raise TemporaryFabError("Не удалось получить JSON от Fab/Epic. Проверьте сеть и параметры.") from None
 
 
 def check_cdn(url):
@@ -171,6 +182,16 @@ class Client:
                          count=count, cursor=cursor)
         return {"results": [summary(item) for item in data["results"]],
                 "nextCursor": (data.get("cursors") or {}).get("next")}
+
+    def megascans(self, *, kind=None, order=None, cursor=None, query=None, fmt=None, free=False):
+        """One anonymous catalog page, or just the counts when planning a full scan."""
+        if self.signed_in:
+            raise FabError("Для общего индекса нужен анонимный поиск")
+        counts = not (kind or query)
+        return self._get("listings/search", sellers=QUIXEL, listing_content_type="single-asset",
+                         listing_types=kind, sort_by=order, count=0 if counts else 24,
+                         aggregate_on="category_per_listing_type" if counts else None,
+                         cursor=cursor, q=query, asset_formats=fmt, is_free="true" if free else None)
 
     def details(self, uid):
         uid = listing_id(uid)

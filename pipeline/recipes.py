@@ -7,7 +7,7 @@ from hashlib import sha256
 import numpy as np
 from PIL import Image
 
-from pipeline import contract, decals, weathering as p4
+from pipeline import contract, decals, fab_variants, weathering as p4
 
 ZONES = ("bottom","dust","crevices","chips")
 PLANES = {"+x":1,"-x":-1,"+y":2,"-y":-2,"+z":3}
@@ -111,14 +111,18 @@ def validate(recipe,profile,source):
             number(row.get("height_mm",0),-3,3)
             amount(row.get("opacity",[1,1]),.5)
             if group=="layers":
-                fields(row,("name","mask","texture","tile_cm"),
+                fields(row,("name","mask","fab" if "fab" in row else "texture","tile_cm"),
                        ("tint","opacity","roughness","metallic","height_mm"))
                 mask(row["mask"])
                 number(row.get("metallic",0))
                 number(row["tile_cm"],0,1000)
                 if 0<row["tile_cm"]<1:
                     raise ValueError("tile_cm is 0 for UV or at least 1 cm")
-                if row["texture"] not in PATTERNS:
+                if "fab" in row:
+                    fab_variants.validate_pin(row["fab"])
+                    if row["tile_cm"] == 0:
+                        raise ValueError("Fab layers require a metric tile_cm")
+                elif row["texture"] not in PATTERNS:
                     source(row["texture"],"RGB")
                 tint(row)
                 continue
@@ -147,7 +151,10 @@ def validate(recipe,profile,source):
                 if not isinstance(art,dict):
                     raise ValueError("Expected decal choice")
                 tint(art)
-                if "png" in art:
+                if "fab" in art:
+                    fields(art,("fab",),("tint",))
+                    fab_variants.validate_pin(art["fab"])
+                elif "png" in art:
                     fields(art,("png",),("tint",))
                     source(art["png"],"RGBA")
                 else:
@@ -191,6 +198,12 @@ def read(job,m,name=None):
         raise ValueError("Redirected recipe path")
     digest = job.source(path)
     recipe = json.loads(path.read_text("utf-8-sig"),object_pairs_hook=unique)
+    files,scans = check_data(job,m,recipe)
+    return dict(path=path.relative_to(job.root).as_posix(),sha256=digest,files=files,scans=scans,data=recipe)
+
+
+def check_data(job,m,recipe):
+    key,profile = m["id"],m["mesh"].get("profile","block")
     files = {}
     def source(ref,kind):
         png = png_path(job.root,key,ref)
@@ -207,7 +220,7 @@ def read(job,m,name=None):
             if kind in ("G","B","A") and kind not in im.getbands():
                 raise ValueError(f"Missing channel {kind}: {ref}")
     validate(recipe,profile,source)
-    return dict(path=path.relative_to(job.root).as_posix(),sha256=digest,files=files,data=recipe)
+    return files,fab_variants.collect(job,recipe)
 
 
 def stream(seed,name):

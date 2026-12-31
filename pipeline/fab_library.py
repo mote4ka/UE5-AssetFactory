@@ -75,21 +75,44 @@ def transfer(url, dest, limit, expected=None):
         return copy_stream(stream, dest, limit, expected)
 
 
+def cached_preview(root, uid):
+    uid = listing_id(uid)
+    image = checked_path(root, f"runtime/fab/previews/{uid}/preview.png")
+    if image.is_file():
+        try:
+            with Image.open(image, formats=("PNG",)) as im:
+                if im.width * im.height > 12000000:
+                    raise FabError("Слишком большое превью")
+                size = list(im.size)
+                im.verify()
+        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+            raise FabError("Повреждено локальное превью Fab") from None
+        return dict(uid=uid, fabUrl=SITE + uid, preview=image.relative_to(root).as_posix(),
+                    size=size, cached=True)
+
+
 def preview(root, item):
     url = thumbnail(item)
     if not url:
         raise FabError("У данной публикации нет доступного превью")
     uid = listing_id(item["uid"])
     dest = checked_path(root, "runtime/fab/previews/" + uid)
+    hit = cached_preview(root, uid)
+    if hit:
+        return hit
     if not dest.exists():
         with stage(dest) as folder:
-            src = folder / "thumbnail"
+            # Only publish the validated PNG. The CDN response stays in the temporary parent.
+            src = folder.parent / "thumbnail"
             transfer(url, src, PREVIEW_LIMIT)
             with Image.open(src, formats=("JPEG", "PNG", "WEBP")) as im:
                 if im.width * im.height > 12000000:
                     raise FabError("Слишком большое превью")
                 im.convert("RGB").save(folder / "preview.png")
-    return {"uid": uid, "preview": (dest / "preview.png").relative_to(root).as_posix()}
+    result = cached_preview(root, uid)
+    if not result:
+        raise FabError("В папке превью отсутствует preview.png")
+    return dict(result, cached=False)
 
 
 def file_options(files):
@@ -234,8 +257,10 @@ def read_map(archive, name, mode, *, optional=False, limit=8192):
     if len(matches) != 1 or not 0 < matches[0].file_size <= 256 * 1024**2:
         raise FabError(f"В ZIP ожидается одна карта {name} PNG или JPEG размером до 256 МиБ.")
     with archive.open(matches[0]) as src, Image.open(src, formats=("JPEG", "PNG")) as im:
-        if max(im.size) > limit or im.mode not in ("RGB", "RGBA", "L"):
-            raise FabError(f"Нужны 8-битные карты до {limit} px")
+        if getattr(im, "is_animated", False) or max(im.size) > limit or im.mode not in ("RGB", "RGBA", "L"):
+            raise FabError(f"Нужны статические 8-битные карты до {limit} px")
+        if name == "Normal" and im.mode == "L":
+            raise FabError("Normal должна быть RGB или RGBA")
         return im.convert(mode)
 
 

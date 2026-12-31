@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image, __version__ as pillow
 
-from pipeline import concrete, decals, recipes, texture, weather_maps, weathering
+from pipeline import concrete, decals, fab_variants, recipes, texture, weather_maps, weathering
 from pipeline.comfy import load
 from pipeline.jobs import actual, replace_file, signature, write_json
 
@@ -101,19 +101,35 @@ def tile(root,row,size,stamp):
     return Image.fromarray(pixels)
 
 
-def atlas(root,rows,stamp):
+def atlases(root,rows,stamp,extra):
     cells = 4 if stamp else 2
     cell = SIZE//cells
-    result = Image.new("RGBA",(SIZE,SIZE))
-    for i,row in enumerate(rows):
-        # 8 px gutters keep adjacent cells out of the first mip levels.
-        content = tile(root,row,cell-16,stamp)
-        padded = np.pad(np.asarray(content),((8,8),(8,8),(0,0)),mode="constant" if stamp else "wrap")
-        result.paste(Image.fromarray(padded),(i%cells*cell,i//cells*cell))
-    return result
+    prefix = "Decal" if stamp else "Layer"
+    tags = [prefix+"Atlas",*(k for k in extra if k.startswith(prefix))]
+    results = {key:Image.new("RGBA" if key.endswith("Atlas") else "RGB",(SIZE,SIZE)) for key in tags}
+    for i,(art,settings) in enumerate(rows):
+        size = cell-16
+        if "fab" in art:
+            parts = fab_variants.pixels(root,art,size,stamp,settings)
+        else:
+            parts = [np.asarray(tile(root,art,size,stamp))]
+            if len(tags)>1:
+                orm = (255,round(settings.get("roughness",.75)*255),round(settings.get("metallic",0)*255))
+                parts.extend(np.broadcast_to(np.array(pixel,np.uint8),(size,size,3))
+                             for pixel in ((128,128,255),orm))
+        for tag,pixels in zip(tags,parts):
+            # A stamp fades outside its frame. Extend packed data to avoid spurious normals.
+            pad = "wrap" if not stamp else "constant" if tag.endswith("Atlas") else "edge"
+            padded = np.pad(pixels,((8,8),(8,8),(0,0)),mode=pad)
+            results[tag].paste(Image.fromarray(padded),(i%cells*cell,i//cells*cell))
+    return results
 
 
-def build(job,m,recipe,clean,files):
+def atlas(root,rows,stamp):
+    return next(iter(atlases(root,[(row,row) for row in rows],stamp,()).values()))
+
+
+def build(job,m,recipe,clean,files,extra=()):
     root = job.root
     base = recipe.get("base",{})
     maps = {}
@@ -137,19 +153,24 @@ def build(job,m,recipe,clean,files):
     for i,row in enumerate(layers):
         masks[:,:,i] = mask(root,row["mask"],zones)
     maps["LayerMasks"] = weather_maps.wear_image(masks)
-    maps["LayerAtlas"] = atlas(root,layers,False)
+    maps.update(atlases(root,[(row,row) for row in layers],False,extra))
     maps["Receivers"] = Image.fromarray(np.rint(receivers(job,m,stamps,zones)*255).astype("uint8"))
-    maps["DecalAtlas"] = atlas(root,[a for row in stamps for a in row["choices"]],True)
+    maps.update(atlases(root,[(a,row) for row in stamps for a in row["choices"]],True,extra))
     return maps
 
 
-def texture_settings(data):
-    # Exclude random sampling, placement, MI controls and seed from the bitmap key.
+def texture_settings(data,extra=()):
+    # A companion ORM atlas also bakes scalar fallbacks for cells without those maps.
+    layer_keys = {"mask","texture","tint","fab"}
+    decal_keys = {"name","plane","depth_cm","mask","choices","centers_cm","size_cm"}
+    if "LayerORM" in extra:
+        layer_keys.update(("roughness","metallic"))
+    if "DecalORM" in extra:
+        decal_keys.add("roughness")
     return dict(base=data.get("base",{}),zones=data.get("zones",{}),
-                layers=[{k:v for k,v in row.items() if k in ("mask","texture","tint")}
+                layers=[{k:v for k,v in row.items() if k in layer_keys}
                         for row in data.get("layers",[])],
-                decals=[{k:v for k,v in row.items() if k in
-                         ("name","plane","depth_cm","mask","choices","centers_cm","size_cm")}
+                decals=[{k:v for k,v in row.items() if k in decal_keys}
                         for row in data.get("decals",[])])
 
 
@@ -157,10 +178,11 @@ def compile_maps(job,m,recipe,reports):
     clean = reports/"clean"
     files = weathering.maps(job,m,clean)
     sources = weather_maps.sources(job,m["id"],m["mesh"].get("profile","block"))
-    key = signature(dict(clean=files,fields={k:job.source(p) for k,p in sources.items()},
-                         geometry=m["mesh"],settings=texture_settings(recipe["data"]),files=recipe["files"],
+    extra = fab_variants.extra_tags(recipe.get("scans",{}))
+    key = signature(dict(clean=files,extra=extra,fields={k:job.source(p) for k,p in sources.items()},
+                         geometry=m["mesh"],settings=texture_settings(recipe["data"],extra),files=recipe["files"],
                          code={k:job.source(job.root/"pipeline"/(k+".py")) for k in
-                               ("recipes","variant_maps","weather_maps","texture","decals","concrete")},
+                               ("recipes","variant_maps","fab_variants","fab_library","weather_maps","texture","decals","concrete")},
                          numpy=np.__version__,pillow=pillow))
     cache = job.root/"runtime/variants"/key
     receipt = cache/"maps.json"
@@ -168,9 +190,9 @@ def compile_maps(job,m,recipe,reports):
         outputs = load(receipt)
     else:
         cache.mkdir(parents=True,exist_ok=True)
-        images = build(job,m,recipe["data"],clean,files)
+        images = build(job,m,recipe["data"],clean,files,extra)
         outputs = {}
-        for tag in (*files,*EXTRA):
+        for tag in (*files,*EXTRA,*extra):
             dest = cache/f"T_{m['stem']}_{tag}.png"
             if tag in images:
                 images[tag].save(dest)
@@ -179,7 +201,7 @@ def compile_maps(job,m,recipe,reports):
             outputs[tag] = dict(file=dest.name,size=images[tag].width if tag in images else files[tag]["size"],
                                 sha256=actual(dest))
         write_json(receipt,outputs)
-    if set(outputs)!=set(files)|set(EXTRA):
+    if set(outputs)!=set(files)|set(EXTRA)|set(extra):
         raise ValueError("Invalid variant cache tags")
     for tag,info in outputs.items():
         name = f"T_{m['stem']}_{tag}.png"

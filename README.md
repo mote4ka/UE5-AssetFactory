@@ -226,6 +226,18 @@ uv run --offline --frozen asset build tire_01 --all --resume
 uv run --offline --frozen asset validate tire_01
 ```
 
+### Find Megascans by name
+
+The current source version starts a background index of public Quixel titles after setup and on a portable launch without arguments. The public 0.2.0 archive predates this feature. The locally built preview described below includes it. Use `setup_workspace.py --no-index` or set `ASSETFACTORY_NO_INDEX=1` to skip automatic indexing. To start or resume in an existing checkout, run `uv run --offline --frozen asset fab index`.
+
+```powershell
+uv run --offline --frozen asset fab index --status
+uv run --offline --frozen asset fab find "rust leak" --type decal
+uv run --offline --frozen asset fab find "damaged concrete" --type material --format texture-set
+```
+
+Search works offline while the index fills. If matches are missing, add `--fetch` to query Fab once. The agent picks a UID, checks `asset fab info UID`, then runs `asset fab preview UID` and inspects that single PNG. The index stores no images. [Index controls and example](docs/FAB.md#локальный-индекс-megascans)
+
 ### Layered concrete from Fab
 
 For the [Fab block variant](assets/concrete_block_fab/manifest.json), follow the [setup guide](docs/FAB.md#повторить-сборку) to restore the approved shape and three Quixel texture sets. The `surface.fab_layers` settings blend Mossy Cracked Concrete into a Concrete Damaged base and add Moss Patch near the ground. Displacement controls the crack mask. Opacity defines the edges of the moss.
@@ -300,7 +312,7 @@ After resolving a failure, rerun the build with `--resume`. For a conflict, comp
 
 To replace an approved shape, add `--replace` to `asset select`. The previous selection is saved in `generated/history/`. If ComfyUI stops responding, check its queue and history using the job ID in `generated/*.json`. Resubmission stays blocked until the status is known.
 
-The `--offline` flag applies to uv dependency resolution. Asset downloaders and the Fab catalog use the network. Keep LF line endings in workflow files when transferring an approved GLB to preserve workflow hashes.
+The `--offline` flag applies to uv dependency resolution. Asset downloads and online Fab queries use the network. Local title searches work offline. Keep LF line endings in workflow files when transferring an approved GLB to preserve workflow hashes.
 
 ## Calibration and tests without model weights
 

@@ -14,12 +14,17 @@ ROOT = contract.ROOT
 STAGES = ("wear","layers","decals")
 
 
-def controls(recipe):
+def controls(recipe, scans=None):
     values = {}
     relief = [0.]*4
+    heights = [0.]*4
     for i,layer in enumerate(recipe.get("layers",[])):
         values[f"Layer{i}"] = [layer["tile_cm"],layer.get("roughness",.75),layer.get("metallic",0)]
         relief[i] = layer.get("height_mm",0)
+        if "fab" in layer:
+            heights[i] = scans[layer["name"]]["tile_cm"][1]
+    values["ScanABC"] = heights[:3]
+    values["ScanD"] = [heights[3],0,0]
     values["ReliefABC"] = relief[:3]
     values["ReliefD"] = [relief[3],0,0]
     for i,mark in enumerate(recipe.get("decals",[])):
@@ -41,7 +46,7 @@ def group(m,recipe,defaults,seed,count,station):
         copy = recipes.placement(recipe["data"],value,defaults[profile])
         pos = [origin+round(((n-1)/2-index%3)*pitch,2),index//3*(d+65),0]
         copies.append(dict(copy,name=f"VAR_{key}_{index:02}",position=pos))
-    return dict(id=key,profile=profile,recipe=recipe,copies=copies,vectors=controls(recipe["data"]),
+    return dict(id=key,profile=profile,recipe=recipe,copies=copies,vectors=controls(recipe["data"],recipe.get("scans")),
                 size=[w,d,h],yaw=180 if profile=="sofa" else 0,tint=m["surface"].get("tint",[1,1,1]),
                 roughness=m["surface"]["roughness_multiplier"],view=dict(eye=eye,target=[origin,0,h*.5]))
 
@@ -49,7 +54,9 @@ def group(m,recipe,defaults,seed,count,station):
 def review(plan,out):
     groups = []
     for row in plan["groups"]:
-        choices = {mark["name"]:[art.get("text") or art.get("png") or art["kind"] for art in mark["choices"]]
+        choices = {mark["name"]:[art.get("text") or art.get("png") or art.get("kind") or
+                                  row["recipe"]["scans"][mark["name"]+"/"+str(i)]["title"]
+                                  for i,art in enumerate(mark["choices"])]
                    for mark in row["recipe"]["data"].get("decals",[])}
         groups.append(dict(id=row["id"],copies=row["copies"][:3],count=len(row["copies"]),
                            recipe=row["recipe"]["path"],choices=choices))
@@ -145,6 +152,8 @@ def variants(ids,library=False,name=None,seed=None,count=3,check=False,export=Fa
         for stage in STAGES:
             plan["steps"].append(dict(mode=stage,view=key,key=key+"_"+stage))
         print(key,recipe["path"],len(recipe["files"]),"PNG",len(row["copies"]),"copies")
+        for slot,scan in recipe["scans"].items():
+            print("  Fab",slot,scan["title"],scan["area_cm"],"cm",",".join(scan["maps"]))
     if check:
         job.check_sources()
         return None
@@ -156,7 +165,7 @@ def variants(ids,library=False,name=None,seed=None,count=3,check=False,export=Fa
         out = job.logs/job.run_id
         out.mkdir()
         plan["code"] = {p:job.source(ROOT/p) for p in (
-            "pipeline/recipes.py","pipeline/variant_maps.py","pipeline/variants.py","pipeline/weathering.py",
+            "pipeline/recipes.py","pipeline/fab_variants.py","pipeline/fab_library.py","pipeline/variant_maps.py","pipeline/variants.py","pipeline/weathering.py",
             "unreal/weathering.py","unreal/weather_material.py","unreal/weathering.hlsl","unreal/variants.hlsl",
             "pipeline/variant_review.html")}
         if not export:

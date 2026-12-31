@@ -22,11 +22,12 @@ def test_release_inputs(tmp_path):
     required = ("windows/portable.py", "windows/launcher.c", "setup_workspace.py",
                 "validation/Config/DefaultEngine.example.ini", "assets/tire_01/manifest.json",
                 "materials/recipes/container.json", "unreal/variants.hlsl", "pipeline/cli.py",
-                "workflows/hy3d_20.api.json", "pipeline/variant_review.html")
+                "workflows/hy3d_20.api.json", "pipeline/variant_review.html", "pipeline/fab_index.py")
     local = ("config.local.toml", "validation/Config/DefaultEngine.ini",
              "validation/Content/foo.uasset", "assets/tire_01/reports/p1/result.json",
              "assets/tire_01/generated/selected.json", "materials/a/maps/input.png",
-             ".local/weights.safetensors", "runtime/test.json", ".env")
+             ".local/weights.safetensors", "runtime/test.json", "runtime/fab/megascans/catalog.sqlite3",
+             "runtime/fab/previews/uid/preview.png", ".env")
     with ZipFile(BytesIO(), "w") as archive:
         for name in (*required, *local):
             archive.writestr(name, "test")

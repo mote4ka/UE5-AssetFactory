@@ -77,6 +77,7 @@ def configure_files(paths):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="Use cached uv packages only")
+    parser.add_argument("--no-index", action="store_true", help="Skip background Fab title indexing")
     for option in ("blender", "unreal", "portable"):
         parser.add_argument("--" + option, type=Path, help="Override the example path on first setup only")
     args = parser.parse_args()
@@ -86,6 +87,9 @@ def main():
     if args.offline:
         cmd.append("--offline")
     subprocess.run(cmd, check=True, cwd=ROOT)
+    if not (args.offline or args.no_index):
+        subprocess.run(["uv", "run", "--offline", "--frozen", "python", "-m",
+                        "pipeline.fab_index", "--auto"], cwd=ROOT, check=False)
     print("Review config.local.toml, then run: uv run --offline --frozen python -m pytest -q")
 
 

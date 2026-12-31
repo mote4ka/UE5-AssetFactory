@@ -7,6 +7,7 @@
 | Настроить новую копию | [Установка и зависимости](docs/INSTALL.md) и [помощник](setup_workspace.py) |
 | Собрать и проверить предмет | [Маршруты](README.ru.md), [справочник CLI](docs/CLI.md) и [точка входа](pipeline/cli.py) |
 | Передать результаты коллеге | [Файлы для передачи и приёмка](docs/HANDOFF.md) · [история изменений](CHANGELOG.md) |
+| Подобрать текстуру, декаль или меш Quixel | [Локальный поиск по названиям](docs/FAB.md#локальный-индекс-megascans) · `asset fab find "rust leak" --type decal` · `asset fab info UID` и `asset fab preview UID` только для выбранного кандидата |
 | Загрузить ресурс Fab, смешать сканы или проверить FBX | [Каталог, локальная библиотека и лицензии](docs/FAB.md), [вариант блока](assets/concrete_block_fab/manifest.json), [сравнение](docs/FAB.html) |
 | Настроить новый предмет, маски и вариативные декали | [Рецепты для агентов](docs/VARIANTS.md) · `asset variants ID --check` · `asset build ID --all --resume --variants` |
 | Изменить материал или декаль | [Параметры и контрольные замеры](docs/MATERIALS.md), [сравнение в браузере](docs/MATERIALS.html) |

@@ -29,6 +29,20 @@ def add_commands(parent):
             group.add_argument("--login", action="store_true", help="Войти через браузер на один запрос")
         return cmd
 
+    index = command("index", "Начать или продолжить фоновый обход названий Megascans")
+    mode = index.add_mutually_exclusive_group()
+    mode.add_argument("--status", action="store_true", help="Показать прогресс без запросов к Fab")
+    mode.add_argument("--pause", action="store_true", help="Остановить после текущей страницы")
+    mode.add_argument("--refresh", action="store_true", help="Заново обойти каталог в фоне")
+    mode.add_argument("--pages", type=positive, help="Получить до N страниц синхронно")
+    find = command("find", "Искать по названиям в локальном индексе Megascans")
+    find.add_argument("query")
+    find.add_argument("--type", choices=("material", "decal", "3d-model", "brush"))
+    find.add_argument("--format", choices=FORMATS)
+    find.add_argument("--free", action="store_true")
+    find.add_argument("--count", type=positive, default=5, help="От 1 до 100")
+    find.add_argument("--offset", type=int, default=0)
+    find.add_argument("--fetch", action="store_true", help="Дополнить индекс одной страницей Fab по запросу")
     search = command("search", "Искать по каталогу Fab", online=True)
     search.add_argument("query", nargs="?", default="")
     seller = search.add_mutually_exclusive_group()
@@ -66,7 +80,19 @@ def add_commands(parent):
     mesh = command("mesh", "Проверить один FBX в Blender и сохранить превью", listing=True)
     mesh.add_argument("--normal", choices=("directx", "opengl"), default="directx",
                       help="Зелёный канал карты Normal в архиве (по умолчанию directx)")
-    for subcommand in (material, mesh):
+    apply = command("apply", "Создать копию рецепта со сканом из локального ZIP Fab", listing=True)
+    apply.add_argument("asset", help="ID предмета")
+    apply.add_argument("--recipe", help="Имя исходного рецепта из materials/recipes")
+    apply.add_argument("--output", required=True, help="Новое имя в materials/recipes, без .json")
+    role = apply.add_mutually_exclusive_group(required=True)
+    role.add_argument("--layer", help="Имя заменяемого слоя")
+    role.add_argument("--decal", help="Имя заменяемого слота декали")
+    apply.add_argument("--normal", choices=("directx","opengl"), required=True,
+                       help="Ориентация Normal в архиве. При отсутствии Normal не используется")
+    apply.add_argument("--width-cm", type=float, help="Ширина с сохранением пропорций скана")
+    apply.add_argument("--area-cm", type=float, nargs=2, metavar=("W","H"),
+                       help="Проверенные ширина и высота оригинала вместо scanArea")
+    for subcommand in (material, mesh, apply):
         source = subcommand.add_mutually_exclusive_group()
         source.add_argument("--file", type=positive, default=1, help="Номер из fab files")
         source.add_argument("--local", dest="file", action="store_const", const="local",
@@ -88,6 +114,13 @@ def run(args, root):
             raise FabError("Подтвердите соглашение лично в интерактивном терминале.")
         print("Подтверждаете для этого проекта? [да/нет] ", end="", file=sys.stderr, flush=True)
         return fab_auth.accept(root, input())
+    if cmd in ("index", "find"):
+        from pipeline import fab_index
+        if cmd == "index":
+            return fab_index.index(root, inspect=args.status, refresh=args.refresh,
+                                   pause=args.pause, pages=args.pages)
+        return fab_index.find(root, args.query, kind=args.type, fmt=args.format, free=args.free,
+                              count=args.count, offset=args.offset, fetch=args.fetch)
     if cmd == "library":
         return library.library(root)
     if cmd == "import":
@@ -96,8 +129,15 @@ def run(args, root):
     if cmd == "mesh":
         from pipeline import fab_mesh
         return fab_mesh.inspect(root, args.uid, args.file, args.normal)
+    if cmd == "apply":
+        from pipeline import fab_variants
+        return fab_variants.apply(root, args)
     if cmd == "material":
         return library.material(root, args.uid, args.file, args.tile_size_m)
+    if cmd == "preview" and not args.account and not args.login:
+        hit = library.cached_preview(root, args.uid)
+        if hit:
+            return hit
     if cmd == "download":
         hit = library.cached(root, args.uid, args.format, args.file)
         if hit:
