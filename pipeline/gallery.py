@@ -17,18 +17,19 @@ LEVEL = Path("Maps/L_AssetShowcase.umap")
 GROUND = Path("Maps/MI_AssetShowcase_Ground.uasset")
 
 
-def editor(job,cfg,project,mode):
-    script = ROOT/"unreal/gallery.py"
+def editor(job,cfg,project,mode,script=ROOT/"unreal/gallery.py"):
     args = [cfg["unreal"],project,"-unattended","-nop4","-nosplash","-nosound","-NoLiveCoding",
             "-NoAnalytics","-DisableAllScreenMessages","-RenderOffscreen","-NoAutoLoadPackages",
             "-NoAssetRegistryCache","-stdout","-FullStdOutLogOutput",
             "-ExecCmds=Interchange.FeatureFlags.Import.FBX 0","-ExecutePythonScript="+str(script)]
+    if mode=="weathering":
+        args += ["-csvGpuStats"]
     if mode in ("dense","compare"):
         args += ["-d3d12","-sm6"]
-    job.run("gallery-"+mode,args,cfg["timeout_s"],dict(os.environ,BAF_RUN=job.run_id,BAF_SCENE=mode))
+    job.run("gallery-"+mode,args,cfg["timeout_s"],dict(os.environ,BAF_RUN=job.run_id,BAF_SCENE=mode,BAF_ASSET=job.asset.name))
     report = load(job.logs/job.run_id/(mode+".json"))
     if not report["ok"]:
-        raise RuntimeError(f"Unreal {mode}: {report}")
+        raise RuntimeError(f"Unreal {mode}: {report.get('error') or 'see '+mode+'.json'}")
     return report
 
 
@@ -39,14 +40,14 @@ def image_check(file):
         im.load()
 
 
-def collect(job,folder,project,keys):
+def collect(job,folder,project,keys,*,verify_exports=False):
     files,items = {},[]
     for key in keys:
         asset = ROOT/"assets"/key
         m = contract.manifest(asset)
         state = load(ROOT/"runtime/p1"/key/"state.json")
         paths = packages(m)
-        if len(keys)>1:
+        if verify_exports or len(keys)>1:
             built = state["ue"]["inputs"]
             if built.get("manifest")!=job.source(asset/"manifest.json"):
                 raise RuntimeError(f"Stale manifest. Run asset build {key} --all")

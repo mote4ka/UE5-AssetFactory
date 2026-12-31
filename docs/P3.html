@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetFactory · P3 · Копии предметов</title>
+<style>
+:root { color-scheme:dark; --gold:#f7ce77; --dim:#b7c1bd; --line:#393f40 }
+* { box-sizing:border-box }
+body { margin:0; background:#141617; color:#f5f6f5; font:15px/1.45 "Segoe UI",sans-serif }
+main { width:min(94%,1560px); margin:auto; padding:22px 0 }
+header,nav,footer,.tools { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px }
+header,footer,.tools { justify-content:space-between }
+header { padding-bottom:18px; border-bottom:1px solid var(--line) }
+.brand { font-weight:650; font-size:18px; letter-spacing:-.3px }
+.brand::before { content:""; display:inline-block; width:24px; height:23px; transform:skew(-18deg);
+  background:linear-gradient(90deg,var(--gold) 25%,transparent 25% 35%,var(--gold) 35% 60%,transparent 60% 70%,var(--gold) 70%); margin-right:12px; vertical-align:middle }
+a { color:var(--gold); text-underline-offset:4px }
+code,footer { color:var(--dim); font-size:13px }
+code { overflow-wrap:anywhere }
+h1 { margin:16px 0 2px; font-size:clamp(23px,3vw,34px); font-weight:600; letter-spacing:-.7px }
+p { margin:0; color:var(--dim) }
+.tools { margin:18px 0 12px }
+nav { gap:4px }
+button,select { color:inherit; font:inherit; background:#232729; border:1px solid var(--line); padding:8px 13px; border-radius:5px; cursor:pointer }
+button:hover,select:hover { border-color:var(--gold) }
+button[aria-pressed=true] { background:var(--gold); color:#171919; font-weight:600; border-color:var(--gold) }
+:focus-visible { outline:2px solid white; outline-offset:3px }
+figure { margin:0 }
+.stage { display:grid; background:#202426; border-radius:6px; overflow:hidden; align-items:center }
+img { display:block; width:100%; max-height:66vh; object-fit:contain; height:auto }
+#missing { padding:55px 20px; text-align:center }
+figcaption { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; gap:6px; padding:10px 0; font-size:14px }
+figcaption span:nth-child(2) { color:var(--gold) }
+footer { margin-top:10px; padding-top:14px; border-top:1px solid var(--line) }
+@media(max-width:680px) {
+ main { padding:14px 0 } .tools { align-items:stretch; flex-direction:column; gap:8px }
+ nav { display:flex } button { flex:1; padding:9px 5px; font-size:14px }
+ figcaption { font-size:12px } header { gap:8px }
+}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">AssetFactory</span><code id="run"></code><a href="P3.md">Отчёт P3</a></header>
+<h1>Копии предметов в UE5</h1>
+<p>Переключайте серии при одной камере. В центре всегда исходный материал.</p>
+<div class="tools">
+<select aria-label="Предмет" id="item">
+  <option value="concrete_block_01">Бетонный блок</option>
+  <option value="metal_container_01">Контейнер</option>
+  <option value="old_sofa_01">Диван</option>
+  <option value="tire_01">Покрышка</option>
+  <option value="trash_bag_01">Мусорный пакет</option>
+</select>
+<nav aria-label="Камера" id="height">
+  <button data-key="eye" aria-pressed="true">Пешеход · 164 см</button>
+  <button data-key="car" aria-pressed="false">Водитель · 114 см</button>
+</nav>
+<nav aria-label="Серия" id="mode">
+  <button data-key="base" aria-pressed="false">Исходные</button>
+  <button data-key="mi" aria-pressed="false">Материалы</button>
+  <button data-key="labels" aria-pressed="true">С декалями</button>
+</nav>
+</div>
+<figure>
+<div class="stage">
+<a id="full"><img id="frame" width="1920" height="960" alt=""></a>
+<p id="missing" hidden>Кадра нет в этой копии. Выполните <code>uv run --offline --frozen asset variations</code> и добавьте к адресу страницы <code>#</code> с кодом прогона из журнала.</p>
+</div>
+<figcaption aria-live="polite"><span></span><span></span><span></span></figcaption>
+</figure>
+<footer><span>Unreal Editor · 1920 × 960 · Нажмите на кадр для просмотра в полном размере</span>
+<a id="metrics">Замеры прогона</a></footer>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const item = byId('item'), frame = byId('frame'), full = byId('full')
+const labels = document.querySelector('[data-key="labels"]')
+const selected = group => byId(group).querySelector('[aria-pressed="true"]').dataset.key
+function choose(group,key) {
+  byId(group).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)))
+}
+function render() {
+  const id = location.hash.slice(1) || '20261231T100533Z-41ed3071'
+  if (!/^\d{8}T\d{6}Z-[a-f0-9]{8}$/.test(id)) {
+    byId('run').textContent = 'Проверьте код прогона после #'
+    full.hidden = byId('metrics').hidden = true
+    byId('missing').hidden = false
+    return
+  }
+  const folder = '../assets/concrete_block_01/reports/p1/'+id+'/'
+  byId('run').textContent = id
+  const block = item.value==='concrete_block_01'
+  labels.hidden = !block && item.value!=='metal_container_01'
+  if (labels.hidden && selected('mode')==='labels') choose('mode','mi')
+  const mode = selected('mode'), view = selected('height')
+  let captions = ['Исходный MI','Исходный MI','Исходный MI']
+  if (mode==='mi') captions = block ? ['Шероховатость ×0,83','Исходный MI','Шероховатость ×0,60']
+                                    : ['Тёплый · сухой','Исходный MI','Холодный · влажный']
+  if (mode==='labels') captions = block ? ['Б-23','Б-17','Б-58'] : ['31 и 12','Объявление и 04','82 и 76']
+  document.querySelectorAll('figcaption span').forEach((el,i)=>el.textContent=captions[i])
+  frame.alt = item.selectedOptions[0].text+' · '+captions.join(' / ')
+  frame.src = full.href = folder+mode+'_'+item.value+'_'+view+'.png'
+  byId('metrics').href = folder+'metrics.json'
+}
+frame.onload = ()=>{full.hidden=byId('metrics').hidden=false;byId('missing').hidden=true}
+frame.onerror = ()=>{full.hidden=byId('metrics').hidden=true;byId('missing').hidden=false}
+for (const button of document.querySelectorAll('button')) {
+  button.onclick = ()=>{choose(button.parentElement.id,button.dataset.key);render()}
+}
+item.onchange = window.onhashchange = render
+render()
+</script>
+</body>
+</html>

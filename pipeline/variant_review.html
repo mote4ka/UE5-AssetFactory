@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AssetFactory · Варианты материала</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1540px;margin:0 auto;padding:clamp(14px,2.4vw,36px);background:#121916;color:#edf2ed;font:16px/1.45 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1{font-size:clamp(22px,3vw,34px);font-weight:550;letter-spacing:-.03em;margin:4px 0 18px}
+small,p,footer{color:#adbbb3}
+small{letter-spacing:.15em}
+a{color:#c6e7c2;text-underline-offset:4px}
+select,button{padding:9px 13px;background:#222b26;border:1px solid #49584f;border-radius:6px;color:#fafafa;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#102015;background:#bde8bc;border-color:#bde8bc}
+button:hover,select:hover{border-color:#bde8bc}
+button{margin:2px 0}
+#frame{display:block;position:relative;aspect-ratio:2;background:#262d29;overflow:hidden;border-radius:6px;margin:14px 0}
+img{display:block;width:100%;height:auto}
+footer{padding-top:14px;font-size:14px}
+#caption{margin:6px 0}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+article{border-top:1px solid #435149;padding-top:10px;overflow-wrap:anywhere}
+article p{margin:6px 0 0;font-size:14px}
+</style>
+<header><div><small>ASSETFACTORY　/　UE5</small><h1>Варианты материала</h1></div>
+<select id="asset" aria-label="Предмет"></select></header>
+<nav><div><button data-stage="wear">Износ</button> <button data-stage="layers">+ Слои</button> <button data-stage="decals">+ Декали</button></div>
+<a id="full">Открыть PNG</a></nav>
+<a id="frame"><img id="image" alt="Кадр из Unreal Engine"></a>
+<p id="caption"></p><section id="list"></section>
+<footer><span id="recipe"></span><a href="inputs.json">План и параметры</a><a href="metrics.json">Замеры</a></footer>
+<script>
+const groups=__VARIANT_DATA__
+const el=id=>document.getElementById(id)
+const select=el('asset'), buttons=document.querySelectorAll('button')
+for(const group of groups) select.add(new Option(group.id,group.id))
+let stage='decals'
+function render(){
+  const item=groups[select.selectedIndex]
+  const path=item.id+'_'+stage+'.png'
+  el('image').src=el('full').href=el('frame').href=path
+  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.stage===stage))
+  el('recipe').textContent=item.recipe
+  el('caption').textContent='Копий в сцене — '+item.count+'. Параметры первого ряда слева направо'
+  const list=el('list')
+  list.replaceChildren()
+  item.copies.forEach((c,i)=>{
+    const card=document.createElement('article')
+    card.textContent='№ '+(i+1)+' · Seed '+c.seed
+    const line=t=>{const p=document.createElement('p');p.textContent=t;card.append(p)}
+    const pc=x=>Math.round(x*100)+'%'
+    line('Грязь '+pc(c.values[3])+' · Влажность '+pc(c.values[5]))
+    if(stage!=='wear')for(const [name,v] of Object.entries(c.layers))line(name+' · '+pc(v))
+    if(stage==='decals')for(const [name,v] of Object.entries(c.decals)){
+      const choice=item.choices[name][v.choice]
+      line(name+' · '+(v.opacity?choice+' · '+pc(v.opacity)+' · '+v.center_cm.join(', ')+' см':'пропуск'))
+    }
+    list.append(card)
+  })
+}
+for(const button of buttons)button.onclick=()=>{stage=button.dataset.stage;render()}
+select.onchange=render
+render()
+</script>
+</html>

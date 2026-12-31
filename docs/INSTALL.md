@@ -2,19 +2,21 @@
 
 [Начало](../README.ru.md) · [Что передать коллеге](HANDOFF.md) · [Все команды](CLI.md) · [Проверки агента](AGENTS.md)
 
-AssetFactory работает из корня клона. Консольная команда `asset` читает соседние папки `assets`, `workflows`, `blender`, `unreal` и `validation`. Копируйте репозиторий целиком. Команды ниже предназначены для PowerShell. Если какой-либо шаг завершился с ошибкой, сначала разберите её вывод.
+AssetFactory работает из корня клона. Консольная команда `asset` читает соседние папки `assets`, `materials`, `workflows`, `blender`, `unreal` и `validation`. Копируйте репозиторий целиком. Команды ниже предназначены для PowerShell. Если какой-либо шаг завершился с ошибкой, сначала разберите её вывод.
 
 ## Выберите первый результат
 
 | Хочу получить | Что установить или подготовить |
 |---|---|
 | Справка CLI, тесты, поиск Fab | Git, uv, Python 3.11 и зависимости из `uv.lock`. Для сети Fab нужны доступ к интернету и условия конкретной карточки |
+| Проверка пяти рецептов | После установки зависимостей достаточно `asset variants --library --check`. Веса, редакторы и загружаемые PNG для штатных рецептов не нужны |
 | Первый FBX с тремя картами 2K | То же и Blender. Начните с процедурного контейнера |
 | Посмотреть скачанный FBX в Blender | То же и файл из `asset fab download` или `import`. Для `fab mesh` нужен Blender |
 | Блок с уже выбранным GLB | Blender, два канала бетона, подготовленный PNG, запись выбора и файл меша |
 | Новая форма по фотографии | Дополнительно NVIDIA с драйвером, ComfyUI Portable и Hunyuan3D 2.0 |
 | Референс по тексту | ComfyUI и SDXL Base 1.0. Для последующей генерации формы отдельно нужен Hunyuan |
 | Проверка в редакторе и общая сцена | UE 5.8 с Python и Editor Scripting Utilities. Сначала импортируйте основной блок |
+| Варианты предмета в UE | Актуальные импорты блока и выбранного предмета, [рецепт и карты](VARIANTS.md). Для сравнений [P3](P3.md) и [P4](P4.md) в UE требуется общая сцена пятёрки |
 | Три слоя Fab | Подготовленный блок, три набора Quixel и отдельный манифест. См. [Fab](FAB.md#повторить-сборку) |
 
 На контрольной станции использовались Windows x64, RTX 3060 12 ГБ, 32 ГБ ОЗУ, Git 2.49, uv 0.12.5, Python 3.11.9, Blender 5.3.1, Unreal Engine 5.8.4 и ComfyUI 0.50.0. Это проверенная конфигурация. Проект Python допускает версии от 3.11 до 3.13 включительно. Для нескольких моделей, черновиков и резервных копий удобно иметь 100–150 ГБ на SSD сверх места под редакторы. Контейнер и тесты требуют значительно меньше.
@@ -43,6 +45,7 @@ git clone --config core.autocrlf=false --config core.excludesFile=git-excludes.t
 Set-Location UE5-AssetFactory
 uv run --no-project --python 3.11 setup_workspace.py
 uv run --offline --frozen asset --help
+uv run --offline --frozen asset variants --library --check
 uv run --offline --frozen python -m pytest -q
 ```
 
@@ -53,6 +56,8 @@ uv run --offline --frozen python -m pytest -q
 ```powershell
 uv run --no-project --python 3.11 setup_workspace.py --blender "D:/Tools/Blender/blender.exe" --unreal "D:/Epic Games/UE_5.8/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" --portable "D:/AI/ComfyUI_windows_portable"
 ```
+
+Проверка рецептов в свежем клоне выводит пять имён профилей и `OK recipes`. Значение `0 PNG` означает, что рисунки создаются процедурно. Отдельный пример `container_mortar` читает четыре локальных PNG и в эту проверку не входит. [Подготовка примера с раствором](VARIANTS.md#контейнер-с-засохшим-раствором).
 
 ### Защита рабочей копии
 
@@ -88,12 +93,31 @@ Get-ChildItem assets/metal_container_01/export
 
 Должны появиться `SM_MetalContainer_01.fbx` и `T_MetalContainer_01_BC.png`, `_N.png`, `_ORM.png`. При следующем запуске без правок ожидается `0 changed files`. Эта проверка доступна до установки UE и генеративных моделей. Если она падает, проверьте `assets/metal_container_01/reports/p1`, путь к Blender и его версию. Внешний Python не должен импортировать `bpy`.
 
+### Проверка вариантов без UE
+
+После успешного экспорта контейнера выполните из корня проекта следующую команду.
+
+```powershell
+uv run --offline --frozen asset variants metal_container_01 --until export --count 3 --seed 42891
+```
+
+В конце вывода найдите `OK <run>`. В `assets/metal_container_01/reports/p1/<run>/` проверьте `inputs.json` и девять текстур `T_MetalContainer_01_*.png`. Здесь хранится план размещения трёх копий. Для первой сборки с нуля можно объединить экспорт и подготовку вариантов через `asset build metal_container_01 --until export --resume --variants`.
+
 ## 3. Настройте Unreal Editor
 
 1. Установите [Epic Games Launcher и UE](https://www.unrealengine.com/download). В разделе Unreal Engine → Library выберите ветку 5.8 и редактор для Windows. После установки один раз запустите редактор, дождитесь установки компонентов и компиляции шейдеров.
 2. Задайте в `unreal` путь к `Engine/Binaries/Win64/UnrealEditor-Cmd.exe`. Оставьте `project = "validation/AssetValidation.uproject"`. В [проекте](../validation/AssetValidation.uproject) включены Python Editor Script Plugin и Editor Scripting Utilities. В редакторе это можно проверить через Edit → Plugins. Python там встроенный.
 3. Открытие пустого уровня Entry до импорта ожидаемо. Перед автоматизацией сохраните изменения и закройте только проверочный проект. Код работает с выделенным проектом и временными копиями. Задавать путь к рабочей игре в `project` нельзя.
 4. После подготовки входов соберите `concrete_block_01 --all` по [инструкции выбора формы](../README.ru.md#первый-выбор-формы). Текстуры блока нужны при создании общего материала профилей P2. Выполните `asset validate` с ID предмета. В редакторе откройте нужную карту в Content Browser.
+
+### Просмотр вариантов в UE
+
+После импорта блока выберите один из двух путей.
+
+- Для первой сборки контейнера выполните `uv run --offline --frozen asset build metal_container_01 --all --resume --variants`.
+- Для уже импортированного контейнера выполните `uv run --offline --frozen asset variants metal_container_01 --count 3 --seed 42891`.
+
+Откройте `assets/metal_container_01/reports/p1/<run>/review.html` в браузере. Для проверки всех копий используйте карту `/Game/BAF_P4/L_Variants` в отдельном проекте из [отчёта](VARIANTS.md#выходы-и-повторная-проверка). При `--until export` на диске появляются только план и карты текстур. HTML с кадрами появится при запуске с редактором.
 
 Для сравнения Nanite необходимы DX12 и SM6. Для фоновых захватов кадров нужен работающий графический драйвер. Если движок не установлен, завершайте сборку на `--until export` и указывайте статус проверки UE отдельно.
 

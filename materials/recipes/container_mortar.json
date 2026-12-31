@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "profile": "container",
+  "parameters": {
+    "dirt": [0.20, 0.54],
+    "rust": {"base": 0.61, "sigma": 0.04, "min": 0.53, "max": 0.69}
+  },
+  "zones": {
+    "dust": {"source": "assets/metal_container_01/textures/baked/dust.png", "gain": 1.4}
+  },
+  "layers": [
+    {
+      "name": "mortar",
+      "mask": {"source": "assets/metal_container_01/textures/baked/bottom.png", "gain": 1.8},
+      "texture": "materials/aged_concrete/maps/BaseColor.png",
+      "tile_cm": 70,
+      "opacity": [0.62, 0.96],
+      "roughness": 0.91,
+      "height_mm": 1.2
+    },
+    {
+      "name": "drips",
+      "mask": {"source": "materials/aged_concrete/maps/Roughness.png", "invert": true, "gain": 4},
+      "texture": "streaks",
+      "tile_cm": 58,
+      "opacity": [0.45, 0.81],
+      "roughness": 0.85,
+      "height_mm": 0.35
+    },
+    {
+      "name": "edges",
+      "mask": "chips",
+      "texture": "scuffs",
+      "tint": [0.58, 0.57, 0.49],
+      "tile_cm": 26,
+      "opacity": [0.15, 0.4],
+      "roughness": 0.38,
+      "metallic": 0.9,
+      "height_mm": -0.5
+    },
+    {
+      "name": "spatter",
+      "mask": "bottom",
+      "texture": "mineral",
+      "tile_cm": 15,
+      "opacity": [0.32, 0.84],
+      "roughness": 0.94,
+      "height_mm": 0.75
+    }
+  ],
+  "decals": [
+    {
+      "name": "batch",
+      "plane": "+y",
+      "centers_cm": [[16, 87], [-17, 72]],
+      "size_cm": [24, 16],
+      "angle_deg": [-6, 6],
+      "opacity": [0.77, 0.96],
+      "choices": [
+        {"kind": "stencil", "text": "18", "tint": [4, 4, 4]},
+        {"kind": "stencil", "text": "25", "tint": [4, 3.8, 3]},
+        {"kind": "stencil", "text": "46", "tint": [4, 3.8, 3]},
+        {"kind": "stencil", "text": "77", "tint": [4, 4, 4]}
+      ]
+    }
+  ]
+}

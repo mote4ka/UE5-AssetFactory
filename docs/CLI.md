@@ -1,12 +1,14 @@
 # Справочник команд AssetFactory
 
-[Установка](INSTALL.md) · [Пример первого предмета](../README.ru.md#один-предмет) · [Работа с Fab](FAB.md) · [Материалы](MATERIALS.md) · [Диагностика](KNOWLEDGE.md#признаки-ошибки)
+[Установка](INSTALL.md) · [Пример первого предмета](../README.ru.md#один-предмет) · [Работа с Fab](FAB.md) · [Материалы](MATERIALS.md) · [Рецепты](VARIANTS.md) · [Диагностика](KNOWLEDGE.md#признаки-ошибки)
 
 Из корня проекта в PowerShell добавляйте перед каждой командой `asset` префикс `uv run --offline --frozen`. Подставляйте вместо `ID` имя каталога в `assets` без пути и расширения. Справку по любой подкоманде даёт `--help`. Флаг uv не блокирует HTTP внутри самой утилиты.
 
 ```powershell
 uv run --offline --frozen asset --help
 uv run --offline --frozen asset build --help
+uv run --offline --frozen asset variants --help
+uv run --offline --frozen asset weathering --help
 uv run --offline --frozen asset fab --help
 uv run --offline --frozen asset fab mesh --help
 ```
@@ -25,9 +27,20 @@ uv run --offline --frozen asset fab mesh --help
 | `asset validate ID` | Проверить актуальность и повторно прочитать сохранённые пакеты | При устаревших данных сначала нужна сборка. Проверка не восстанавливает повреждённые файлы |
 | `asset batch [ID …] --until mesh`, `--until export` или `--all` | Последовательно собрать перечисленные уникальные ID. Без списка берёт [пять штатных предметов](../pipeline/batch.py) | Журнал `runtime/batches/<run>.json`. После обычной ошибки переходит к следующему предмету. Прерывает очередь при `TimeoutError`, `ConnectionError` или ошибке со словом `submission`. После `subprocess.TimeoutExpired` из Blender или UE может продолжить работу |
 | `asset scene` | После полной сборки всей пятёрки | Карта `/Game/Maps/L_AssetShowcase`, свежий кадр `assets/concrete_block_01/previews/ue_group.png`. Повтор запускает UE |
+| `asset variations` | После `asset scene` сравнить по три копии каждого предмета на отдельной карте | [P3](P3.md) · 24 кадра с двух высот, параметры MI, шесть декалей уровня и замеры в `assets/concrete_block_01/reports/p1/<run>/`. Рабочая карта не меняется |
+| `asset weathering [--library] [--seed N] [--until export]` | [P4](P4.md) на 50 контейнерах. Флаг `--library` добавляет по три блока, пакета, шины и дивана. Целый seed от 0 до 4294967295, по умолчанию из [настроек](../materials/weathering.json) | Для запуска UE нужен актуальный `asset scene`. В `assets/concrete_block_01/reports/p1/<run>/` проверьте `inputs.json`, карты, `metrics.json`, кадры и CSV. С `--until export` будут только план и карты |
+| `asset variants ID [ID …]` или `asset variants --library` | [Рецепты масок, текстур и декалей](VARIANTS.md). Допускаются `--recipe NAME`, `--count 1..50`, `--seed 0..4294967295` | Одна карта на запуск, три кадра на каждый ID. Файлы `review.html`, `inputs.json` и `metrics.json` в отчётах первого ID. Основные импорты сохраняются |
+| `asset variants ID --check` или `asset variants ID --until export` | Проверить JSON и PNG без запуска сборки либо подготовить план и карты по подтверждённому экспорту без UE | Профиль, путь к рецепту, число PNG. При экспорте используйте последний идентификатор запуска |
+| `asset build ID --until export --variants` или `asset build ID --all --variants` | Сразу после обычной сборки получить варианты по рецепту данного ID. Поддерживает `--resume` основной сборки | Отдельный журнал этапа `variants`. Если обычный экспорт уже прошёл, исправьте рецепт и повторите `asset variants ID --until export`. После успешного импорта можно повторить `asset variants ID` |
 | `asset benchmark` | Сравнить LOW блока с более плотной версией Nanite | Нужны HIGH, импортированный блок и DX12/SM6. Изолированная карта, кадры и `metrics.json` в каталоге прогона. [Метод и ограничения](P2.md#блок-low-и-плотный-вариант-nanite) |
 
 Для `build` и `batch` задайте ровно одну границу и при необходимости добавьте `--resume`. Кеш проверяется всегда. Флаг дополнительно разрешает восстановление прерванной записи и повторное использование проверенного черновика. Он не подтверждает GLB и не обходит защиту ручных правок.
+
+### Параметры рецепта и границы сборки
+
+- `--variants` доступен у `build` вместе с `--until export` или `--all`. Он запускает второй этап с рецептом по умолчанию для одного ID. Отдельных флагов рецепта у `build` и `batch` нет. Передавайте `--recipe`, `--count` и `--seed` команде `asset variants`.
+- Задайте либо список уникальных ID, либо `--library`. Указанный через `--recipe NAME` шаблон должен подходить всем выбранным профилям. При отсутствии этого флага CLI ищет `assets/<id>/variation.json`, затем `materials/recipes/<profile>.json`.
+- `--check` и `--until export` взаимоисключающие. Без обоих флагов открывается копия UE с выбранными предметами. Нужны актуальные импорты этих ID и три текстуры основного блока. Подробности и [проверка без UE](VARIANTS.md#выбор-режима).
 
 Маска SDXL использует порог 1–254 для тёмного предмета на светлом фоне. Полигон `source.outline` заменяет пороговую сегментацию, а `source.hole` вырезает эллипс. На другом снимке проверьте оба поля. Для поставляемого основного блока используйте сценарий с фотографией `python -m pipeline.reference`.
 

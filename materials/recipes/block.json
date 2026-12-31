@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "profile": "block",
+  "layers": [
+    {
+      "name": "damp",
+      "mask": "bottom",
+      "texture": "mineral",
+      "tile_cm": 58,
+      "tint": [0.21, 0.26, 0.12],
+      "opacity": [0.4, 0.78],
+      "roughness": 0.86,
+      "height_mm": 0.75
+    },
+    {
+      "name": "chalk",
+      "mask": "chips",
+      "texture": "scuffs",
+      "tile_cm": 42,
+      "tint": [1, 0.92, 0.75],
+      "opacity": [0.18, 0.5],
+      "roughness": 0.8,
+      "height_mm": 0.45
+    }
+  ],
+  "decals": [
+    {
+      "name": "id",
+      "plane": "+y",
+      "centers_cm": [
+        [50, 34],
+        [27, 29]
+      ],
+      "size_cm": [37, 15],
+      "angle_deg": [-3, 3],
+      "scale": [0.9, 1.05],
+      "opacity": [0.75, 0.97],
+      "roughness": 0.69,
+      "height_mm": 0.2,
+      "choices": [
+        {"kind": "stencil", "text": "Б-17"},
+        {"kind": "stencil", "text": "Б-28"},
+        {"kind": "stencil", "text": "Б-53"},
+        {"kind": "stencil", "text": "Б-64"},
+        {"kind": "stencil", "text": "Б-95"}
+      ]
+    },
+    {
+      "name": "warning",
+      "plane": "+y",
+      "centers_cm": [
+        [-55, 36],
+        [-36, 33]
+      ],
+      "size_cm": [44, 16],
+      "angle_deg": [-4, 4],
+      "scale": [0.9, 1.05],
+      "opacity": [0.8, 1],
+      "roughness": 0.52,
+      "height_mm": 0.47,
+      "choices": [
+        {"kind": "hazard"},
+        {"kind": "hazard", "tint": [1, 0.88, 0.53]}
+      ],
+      "probability": 0.87
+    }
+  ]
+}

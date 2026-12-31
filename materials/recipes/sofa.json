@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "profile": "sofa",
+  "layers": [
+    {
+      "name": "fiber",
+      "mask": "chips",
+      "texture": "mineral",
+      "tile_cm": 30,
+      "tint": [0.91, 0.73, 0.47],
+      "opacity": [0.33, 0.68],
+      "roughness": 0.81,
+      "height_mm": 0.42
+    }
+  ],
+  "decals": [
+    {
+      "name": "mend",
+      "plane": "-y",
+      "centers_cm": [
+        [-36, 71],
+        [36, 71],
+        [-36, 68]
+      ],
+      "size_cm": [21, 15],
+      "angle_deg": [-15, 12],
+      "scale": [0.9, 1.05],
+      "opacity": [0.93, 1],
+      "roughness": 0.9,
+      "height_mm": 1.5,
+      "choices": [
+        {"kind": "patch", "tint": [0.69, 0.94, 1.19]},
+        {"kind": "patch", "tint": [1, 0.7, 0.53]},
+        {"kind": "patch", "tint": [1.55, 1.44, 0.95]}
+      ],
+      "depth_cm": [4, 17]
+    },
+    {
+      "name": "spill",
+      "plane": "+z",
+      "centers_cm": [
+        [-44, -23],
+        [32, -23]
+      ],
+      "size_cm": [14, 14],
+      "angle_deg": [-25, 12],
+      "scale": [0.9, 1.05],
+      "opacity": [0.45, 0.84],
+      "roughness": 0.75,
+      "height_mm": -0.22,
+      "choices": [
+        {"kind": "ring"}
+      ],
+      "depth_cm": [40, 53],
+      "probability": 0.8
+    }
+  ]
+}

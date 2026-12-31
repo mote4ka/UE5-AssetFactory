@@ -2,13 +2,13 @@
 
 **English** · [Русский](README.ru.md)
 
-Build photorealistic static props for UE5 from a photograph or a text prompt. Choose a [prop profile](#prop-library) and work with a Codex agent or run the commands yourself. Each build produces a mesh at real-world scale, simple collision, a PBR material and a level for inspecting the result in Unreal Editor.
+Build photorealistic static props for UE5 from a photograph or a text prompt. Choose a [prop profile](#prop-library) and work with a Codex agent or run the commands yourself. A full build produces a mesh at real-world scale, simple collision, a PBR material and a level for inspecting the result in Unreal Editor.
 
 **Photo or SDXL image → Hunyuan3D 2.0 → GLB → Blender and PBR baking → FBX + 3 PNGs → UE5**
 
 SDXL generates a reference image from text. Hunyuan3D reconstructs the shape from that image or your photo. Both models run locally in ComfyUI. The agent can run the build, check the reports and help tune the material. The artist picks the shape and reviews the result in game. Once you have the dependencies, weights and source files, you can run the entire build offline from the command line.
 
-[Quick start](#quick-start) · [Text to 3D](#from-a-text-prompt-to-a-tire) · [Materials](#photorealistic-materials) · [Fab layers](#layered-concrete-from-fab) · [Troubleshooting](#logs-and-recovery)
+[Quick start](#quick-start) · [Text to 3D](#from-a-text-prompt-to-a-tire) · [Materials](#photorealistic-materials) · [Variants and decals](#material-variants-and-decals) · [Fab layers](#layered-concrete-from-fab) · [Troubleshooting](#logs-and-recovery)
 
 **Detailed guides in Russian** · [Installation](docs/INSTALL.md) · [Agent instructions](AGENTS.md) · [CLI reference](docs/CLI.md) · [Asset handoff](docs/HANDOFF.md)
 
@@ -137,6 +137,39 @@ uv run --offline --frozen asset validate concrete_block_01
 3. Inspect `previews/ue_close.png` and `previews/ue_eye.png`. Dry concrete should have a broad, faint highlight. Exposed steel should have a narrow one. Save a copy of the close-up, change `surface.roughness_multiplier` from `1` to `0.8` and repeat step 6. The material instance and UE screenshots will update. The mesh and all files in `export/` stay unchanged.
 4. To move the prop into your game, select `SM_ConcreteBlock_01` in the Content Browser and choose **Asset Actions → Migrate**. Include the material instance, master material and all three textures. Select the destination project's `Content` directory. Test collision with the player character.
 
+## Material variants and decals
+
+Give each copy a different finish while sharing the mesh and one material instance per prop. A [recipe](docs/VARIANTS.md) controls up to four masked layers and three decal slots with up to 16 designs in total. The recipe runs in a separate validation project. The standard FBX and three baked textures remain available for the base prop.
+
+**Check a fresh clone.** After setup you can validate all five built-in [profile recipes](materials/recipes/) without Blender, UE or model weights. Expect `OK recipes`. This checks JSON and referenced PNGs. You still need the mesh to judge placement.
+
+```powershell
+uv run --offline --frozen asset variants --library --check
+```
+
+**Build a first set.** Complete the [block import](#export-to-unreal-engine-5) first. Save and close AssetValidation. The following command builds the standard container, then generates a separate level with three copies.
+
+```powershell
+uv run --offline --frozen asset build metal_container_01 --all --resume --variants
+```
+
+**Tune one prop.** Copy [container.json](materials/recipes/container.json) to `assets/metal_container_01/variation.json` if the file is absent. In the `notice` slot, set `probability` to `0` to remove the paper notice, or `1` to place it on every copy. Keep the seed and slot names fixed for comparison. On an imported prop, rerun just the recipe.
+
+```powershell
+uv run --offline --frozen asset variants metal_container_01 --count 3 --seed 42891
+```
+
+Open `assets/metal_container_01/reports/p1/<run>/review.html` from the **last** run to compare wear, extra layers and decals. Inspect the saved level `/Game/BAF_P4/L_Variants` in `runtime/p1/metal_container_01/sandbox/<run>/validation/AssetValidation.uproject`. Changing the recipe does not assign variants to actors in your game.
+
+| Goal | Command after `uv run --offline --frozen` | Prerequisite |
+|---|---|---|
+| Prepare maps and a placement plan without UE | `asset build metal_container_01 --until export --resume --variants` | Blender for the first export. For an existing export use `asset variants metal_container_01 --until export` |
+| Compare [P3 material instances and replaceable decals](docs/P3.md) from two camera heights | `asset variations` | Import all five props and run `asset scene` |
+| Benchmark [P4 procedural wear](docs/P4.md) on 50 containers and 12 other props | `asset weathering --library` | Same showcase scene. Tune rust with `base`, `sigma`, `min` and `max` in [weathering.json](materials/weathering.json) |
+| Preview custom recipes for the five props | `asset variants --library` | Current imports for all five props. The showcase level is optional |
+
+Open the [P3](docs/P3.html) or [P4](docs/P4.html) viewer locally and append `#<run>` to the browser address using the matching run ID. The screenshots stay on the workstation. P4 GPU timings cover the wear benchmark only.
+
 ## Other prop inputs
 
 ### From a text prompt to a tire
@@ -247,7 +280,7 @@ All five props support `surface.roughness_multiplier`. To test a multiplier of 0
 
 ## Logs and recovery
 
-For `build` and `validate`, find the `Log` line pointing to `assets/<id>/reports/p1/<run>.json`. Logs for `scene` and `benchmark` are stored under the main block. Build state, drafts and backups live in `runtime/p1/<id>/`. If a manifest or input fails validation before a job starts, check the CLI message first.
+For `build` and `validate`, find the `Log` line pointing to `assets/<id>/reports/p1/<run>.json`. For `variants`, use the first requested ID. Logs for `scene`, `weathering`, `variations` and `benchmark` are stored under the main block. Build state, drafts and backups live in `runtime/p1/<id>/`. If a manifest or input fails validation before a job starts, check the CLI message first.
 
 After resolving a failure, rerun the build with `--resume`. For a conflict, compare the affected path with the copy in `backups/<run>/`. Identify the source of the changes before replacing a package. The [recovery guide](docs/KNOWLEDGE.md) covers published outputs, drafts and interrupted writes.
 

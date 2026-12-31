@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "profile": "tire",
+  "layers": [
+    {
+      "name": "road",
+      "mask": "bottom",
+      "texture": "scuffs",
+      "tile_cm": 25,
+      "tint": [0.51, 0.39, 0.27],
+      "opacity": [0.43, 0.93],
+      "roughness": 0.94,
+      "height_mm": 0.39
+    }
+  ],
+  "decals": [
+    {
+      "name": "chalk",
+      "plane": "+y",
+      "centers_cm": [
+        [23, 21.4],
+        [-23, 21.4],
+        [21, 48]
+      ],
+      "size_cm": [6, 7],
+      "angle_deg": [-20, 20],
+      "scale": [0.9, 1.05],
+      "opacity": [0.77, 0.98],
+      "roughness": 0.95,
+      "height_mm": 0.15,
+      "choices": [
+        {"kind": "chalk", "tint": [1, 1, 1]},
+        {"kind": "chalk", "tint": [1, 1.28, 2.7]},
+        {"kind": "chalk", "tint": [0.52, 0.87, 1.85]}
+      ]
+    }
+  ]
+}

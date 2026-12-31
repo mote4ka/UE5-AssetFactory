@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Износ поверхности · AssetFactory P4</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(14px,3vw,44px);max-width:1640px;background:#141916;color:#edf2ed;font:16px/1.45 system-ui,sans-serif}
+header,nav,footer,.slider{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(23px,3vw,38px);font-weight:550;letter-spacing:-.035em;margin:4px 0}
+small,footer,nav label,p{color:#b4c3b9}
+small{letter-spacing:.12em;font-size:12px}
+a{color:#c8e9be;text-underline-offset:4px}
+nav{margin:18px 0 14px}
+nav label{font-size:14px}
+select,button{padding:9px 13px;background:#222b26;border:1px solid #49584f;color:#fafafa;font:inherit;border-radius:6px;cursor:pointer}
+select{display:block;font-size:16px;margin-top:3px}
+button:hover,select:hover{border-color:#b1ceac}
+figure{margin:0;position:relative;aspect-ratio:2;background:#262d29;overflow:hidden;border-radius:6px;--edge:50%}
+figure img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--edge)) 0 0)}
+figure input{opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #c8e9be}
+#handle{position:absolute;top:0;bottom:0;left:var(--edge);width:2px;background:#fff;box-shadow:0 0 6px #0006;pointer-events:none}
+#handle:before{content:'↔';position:absolute;top:50%;left:50%;translate:-50% -50%;background:#fff;border-radius:50%;color:#142116;padding:5px 9px}
+.slider{justify-content:space-between;margin:12px 0}
+.slider button{font-size:14px}
+footer{border-top:1px solid #35443a;padding-top:16px;font-size:14px}
+#notice{padding:18px;background:#31271a;color:#ffe1b3}
+[hidden]{display:none}
+</style>
+<header><div><small>ASSETFACTORY　/　P4　 /　UNREAL ENGINE 5</small>
+<h1>Износ поверхности</h1></div><a href="P4.md">Методика и результаты</a></header>
+<nav>
+<label>Предмет<select id="asset">
+<option value="">Контейнер</option><option value="block">Бетонный блок</option>
+<option value="bag">Пакет</option><option value="tire">Покрышка</option><option value="sofa">Диван</option>
+</select></label>
+<label>Слева<select id="mode"><option value="uniform">Равномерное распределение</option>
+<option value="baked">Запечённый материал</option><option value="shift">Другой рисунок в центре</option>
+<option value="mask">Маска ржавчины до настройки</option></select></label>
+<label>Камера<select id="angle"><option value="eye">Пешеход · 164 см</option>
+<option value="car">Водитель · 114 см</option><option value="grid">Все 50 контейнеров</option></select></label>
+</nav>
+<figure id="stage">
+<img id="current" alt="Процедурный материал">
+<img id="old" alt="Для сравнения">
+<div id="handle"></div>
+<input type="range" min="0" max="100" value="50" aria-label="Доля исходного кадра">
+</figure>
+<p id="notice" hidden>Для просмотра нужны кадры локального прогона. Выполните <code>uv run --offline --frozen asset weathering --library</code> и добавьте к адресу страницы # и идентификатор прогона.</p>
+<div class="slider"><button id="left">До</button><button id="center">Пополам</button><button id="right">После</button></div>
+<p id="note"></p>
+<footer><span id="run"></span><a id="linkA">Открыть левый кадр</a><a id="linkB">Открыть правый кадр</a><a id="metrics">Численные результаты</a></footer>
+<script>
+const $ = id=>document.getElementById(id)
+const asset=$('asset'), mode=$('mode'), angle=$('angle'), stage=$('stage')
+const slider=stage.querySelector('input'), old=$('old'), current=$('current')
+function position(value){
+  slider.value=value
+  stage.style.setProperty('--edge',value+'%')
+  $('handle').hidden=Number(value)===0 || Number(value)===100
+}
+slider.oninput=()=>position(slider.value)
+$('left').onclick=()=>position(100)
+$('center').onclick=()=>position(50)
+$('right').onclick=()=>position(0)
+function ready(){
+  const show=[old,current].every(img=>img.complete && img.naturalWidth===1920)
+  stage.hidden=!show
+  $('notice').hidden=show
+}
+function render(){
+  const id=location.hash.slice(1)||'20261231T110723Z-cf3f936b'
+  if(!/^\d{8}T\d{6}Z-[a-f0-9]{8}$/.test(id)){
+    $('run').textContent='Неверный код прогона'
+    stage.hidden=true
+    $('notice').hidden=true
+    for(const key of ['linkA','linkB','metrics']) $(key).removeAttribute('href')
+    return
+  }
+  const bin=!asset.value
+  for (const opt of mode.options) opt.disabled=!bin && opt.value!=='baked'
+  if(!bin) mode.value='baked'
+  angle.options[2].disabled=!bin
+  if(!bin && angle.value==='grid') angle.value='eye'
+  const test=mode.value==='mask', shift=mode.value==='shift'
+  angle.disabled=test || shift
+  if(shift) angle.value='eye'
+  const folder='../assets/concrete_block_01/reports/p1/'+id+'/'
+  const view=(bin?'':asset.value+'_')+angle.value
+  const a=test?'mask_uniform':shift?'shift':mode.value+'_'+view
+  const b=test?'mask_current':'procedural_'+view
+  $('left').textContent=old.alt=mode.selectedOptions[0].text
+  $('right').textContent=current.alt=test?'Текущая маска':'Процедурный износ'
+  $('run').textContent=id
+  $('metrics').href=folder+'metrics.json'
+  $('note').textContent={
+    mask:'Красный цвет обозначает участки, где после наложения грязи и пыли вклад ржавчины не меньше 50%. Зелёный обозначает остальную видимую поверхность.',
+    uniform:'У каждой пары совпадают положение, рисунок пятен и влажность. Меняется только интенсивность ржавчины. Перетащите границу для сравнения.',
+    baked:'Исходные карты содержат запечённые детали и декали. Справа износ рассчитан в UE на чистой основе без надписей и наклеек.',
+    shift:'У центральной копии изменено только смещение шума. Сравните пятна у рёбер и вдоль нижней кромки.'
+  }[mode.value]
+  old.src=$('linkA').href=folder+a+'.png'
+  current.src=$('linkB').href=folder+b+'.png'
+  position(50)
+}
+old.onload=current.onload=old.onerror=current.onerror=ready
+asset.onchange=mode.onchange=angle.onchange=window.onhashchange=render
+render()
+</script>
+</html>
